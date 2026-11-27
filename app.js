@@ -3,10 +3,10 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-27-abzeichen';
+  const NEWS_ID = '2026-11-28-progression';
   const NEWS = [
-    ['Neue Abzeichen:', 'Jetzt gibt es 37 zum Sammeln. Schau unter Stats.'],
-    ['Mehr Ränge:', 'Sweat, Carry, MVP und noch einige mehr bis Level 100.']
+    ['Progression erweitert:', '37 freischaltbare Abzeichen, zu finden unter Stats.'],
+    ['Rangsystem bis Level 100:', 'Neue Stufen wie Sweat, Carry und MVP.']
   ];
 
   const $ = (id) => document.getElementById(id);
