@@ -3,8 +3,12 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-27-start';
-  const NEWS = [['Willkommen!', 'Das ist die erste Version von Level IRL.']];
+  const NEWS_ID = '2026-11-27-eltern';
+  const NEWS = [
+    ['Belohnungen!', 'Deine Eltern können dir jetzt Belohnungen hinterlegen.'],
+    ['So geht’s:', 'Familien-Quests erledigen, von den Eltern mit ihrer PIN bestätigen lassen, Punkte sammeln.'],
+    ['Wo?', 'Unter Profil → Eltern-Bereich.']
+  ];
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +17,7 @@
   const DEVICES = ['PlayStation', 'Handy', 'Xbox', 'PC', 'Switch'];
   const DREAMS = ['💪 Fitter werden', '🚗 Führerschein', '💶 Geld verdienen', '🎮 Eigenes Setup', '🧑‍🤝‍🧑 Mehr mit Freunden', '🎸 Neues Können', '📈 Bessere Noten', '😴 Besser schlafen'];
 
-  const blank = () => ({ profile: null, sessions: [], zero: {}, quests: {}, timer: null, news: null, lastDev: null });
+  const blank = () => ({ profile: null, sessions: [], zero: {}, quests: {}, confirmed: {}, rewards: [], parent: null, timer: null, news: null, lastDev: null });
   let S = load(), tab = 'home', shownDay = today();
 
   function load() {
@@ -82,7 +86,7 @@
 
   // ---- Sheets ---------------------------------------------------------
   const openSheet = (html) => { $('sheet-body').innerHTML = html; $('sheet').hidden = false; };
-  const closeSheet = () => { $('sheet').hidden = true; };
+  const closeSheet = () => { $('sheet').hidden = true; unlocked = false; };
 
   function showNews() {
     if (!S.profile || S.news === NEWS_ID) return;
@@ -169,8 +173,17 @@
 
   function questCard(q, key, boss) {
     const done = !!(S.quests[key] && S.quests[key][q.id]);
-    return `<div class="card quest ${done ? 'done' : ''} ${boss ? 'boss' : ''}"><div class="ico">${q.icon}</div><div class="grow"><h3>${q.title}</h3><p class="small muted">${q.text}</p><span class="xp">+${q.xp} XP</span></div>
+    const sealed = !!S.confirmed[key + '|' + q.id], points = L.parentPoints(q.id);
+    const seal = !points || !S.parent ? '' : sealed ? ' · ✔ von Eltern bestätigt' : done ? ' · ⏳ wartet auf Eltern' : ` · 🎁 ${points} Eltern-Punkt${points > 1 ? 'e' : ''}`;
+    return `<div class="card quest ${done ? 'done' : ''} ${boss ? 'boss' : ''}"><div class="ico">${q.icon}</div><div class="grow"><h3>${q.title}</h3><p class="small muted">${q.text}</p><span class="xp">+${q.xp} XP${seal}</span></div>
       <button class="check" data-act="quest" data-id="${q.id}" data-key="${key}" data-xp="${q.xp}" aria-label="${done ? 'Erledigt – zurücknehmen' : 'Als erledigt markieren'}">✓</button></div>`;
+  }
+
+  function rewardCard() {
+    if (!S.parent) return '';
+    const open = S.rewards.filter((r) => !r.redeemed), have = L.balance(S), waiting = L.pending(S).length;
+    const list = open.map((r) => `<div class="reward"><div class="row between"><b>${esc(r.title)}</b><span class="small">${Math.min(have, r.cost)} / ${r.cost}</span></div><div class="xpbar"><i style="width:${Math.min(100, (have / r.cost) * 100)}%"></i></div>${have >= r.cost ? '<p class="small xp">Freigeschaltet! Zeig es deinen Eltern.</p>' : ''}</div>`).join('');
+    return `<div class="card"><h2>🎁 Belohnungen · ${have} Punkt${have === 1 ? '' : 'e'}</h2>${list || '<p class="muted small">Noch keine Belohnung hinterlegt.</p>'}${waiting ? `<p class="muted small" style="margin-top:10px">⏳ Wartet auf Bestätigung: ${waiting}</p>` : ''}<button class="link" data-act="parent">Eltern-Bereich →</button></div>`;
   }
 
   // ---- Ansichten ------------------------------------------------------
@@ -184,6 +197,7 @@
         <div class="quick"><button class="chip" data-act="add">＋ Nachtragen</button>${L.checked(S, t) || S.timer ? '<button class="chip" data-act="entries">✏️ Einträge</button>' : '<button class="chip" data-act="zero">👻 Heute gar nicht</button>'}</div>
       </div>
       ${missedYesterday ? '<div class="card"><b>Gestern fehlt noch.</b> <span class="muted">Nachtragen rettet deine Serie.</span><br><button class="link" data-act="addYesterday">Gestern nachtragen →</button></div>' : ''}
+      ${rewardCard()}
       <div class="card tip"><b>🤖</b><div><h2>Dein Coach</h2><p>${esc(L.tip(S, t))}</p></div></div>
       <div class="card"><h2>Dein Tag heute</h2>${dayBar(S.profile, t, liveMinutes())}</div>
       ${next ? `<h2 style="margin-top:22px">Nächste Quest</h2>${questCard(next, t)}` : '<div class="card center-text">🏆 <b>Alle Tagesquests geschafft!</b></div>'}`;
@@ -195,6 +209,7 @@
     const done = quests.filter((q) => S.quests[t] && S.quests[t][q.id]).length;
     return `${header()}<h2 style="margin-top:22px">Tagesquests · ${done}/3</h2>${quests.map((q) => questCard(q, t)).join('')}
       <h2 style="margin-top:22px">🐉 Boss der Woche · noch ${7 - L.weekday(t)} ${L.weekday(t) === 6 ? 'Tag' : 'Tage'}</h2>${questCard(L.bossQuest(t), mon, true)}
+      ${rewardCard()}
       <p class="muted small center-text" style="margin-top:14px">Ehrenkodex: Abhaken nur, was wirklich passiert ist. Morgen gibt es neue Quests.</p>`;
   }
 
@@ -220,6 +235,7 @@
   function viewProfile() {
     const p = S.profile;
     return `${header()}
+      <div class="card"><h2>Eltern-Bereich</h2><p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'Deine Eltern können Belohnungen hinterlegen. Gib ihnen dafür kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
       <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn" data-act="report">📤 Wochenbericht ansehen</button></div>
       <div class="card"><h2>Dein Charakter</h2><p>Tagesziel: <b>${L.fmt(p.goal * 60)}</b> · Schlaf: <b>${L.fmt(p.sleep * 60)}</b></p><br><button class="btn ghost" data-act="editAll">Angaben ändern</button></div>
       <div class="card"><h2>Spielzeit nachschauen</h2><p class="small"><b>iPhone:</b> Einstellungen → Bildschirmzeit.<br><b>Android:</b> Einstellungen → Digitales Wohlbefinden.<br><b>PlayStation / Xbox:</b> Die App kann das nicht auslesen – nutz den Timer beim Start der Konsole.</p></div>
@@ -278,7 +294,76 @@
     commit(() => { addEntries(L.splitSession(start, start + minutes * 60000, dev)); S.timer = null; }, 'Session gespeichert.');
   }
 
+  // ---- Eltern-Bereich -------------------------------------------------
+  // Offen nur, solange das Fenster offen ist. Die PIN wird nicht im Klartext gespeichert.
+  let unlocked = false;
+  async function pinHash(pin, salt) {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin));
+    return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const pinField = (id, label) => `<label for="${id}">${label}</label><input type="password" id="${id}" inputmode="numeric" maxlength="4" autocomplete="off">`;
+
+  function setupSheet(intro) {
+    openSheet(`<h3>Eltern-PIN festlegen</h3><p>${intro}</p>${pinField('p-new', '4 Ziffern')}${pinField('p-again', 'Noch einmal')}<button class="btn" data-act="pinSave">Speichern</button><button class="btn ghost" data-act="close">Abbrechen</button>`);
+  }
+
+  function parentSheet() {
+    const waiting = L.pending(S), have = L.balance(S), scroll = $('sheet-body').scrollTop;
+    const day = (k) => L.parse(k).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    openSheet(`<h3>Eltern-Bereich</h3>
+      <h2>Zu bestätigen</h2>${waiting.map((q) => `<div class="entry"><span>${q.icon} <b>${q.title}</b><br><span class="muted small">${day(q.key)} · ${q.points} P.</span></span><button class="chip" data-act="confirm" data-v="${q.key}|${q.id}">✔ Stimmt</button></div>`).join('') || '<p class="muted small">Nichts offen.</p>'}
+      <p class="muted small">Nur bestätigen, was Sie wirklich gesehen haben. Was nicht stimmt, einfach stehen lassen.</p>
+      <h2 style="margin-top:22px">Belohnungen · Guthaben ${have} P.</h2>${S.rewards.map((r) => `<div class="entry"><span><b>${esc(r.title)}</b><br><span class="muted small">${r.cost} P.${r.redeemed ? ' · eingelöst am ' + day(r.redeemed) : ''}</span></span><span>${!r.redeemed && have >= r.cost ? `<button class="chip on" data-act="redeem" data-v="${r.id}">Einlösen</button>` : ''}${r.redeemed ? '' : `<button data-act="rewardDel" data-v="${r.id}" aria-label="Belohnung löschen">🗑️</button>`}</span></div>`).join('') || '<p class="muted small">Noch keine.</p>'}
+      <label for="r-title">Neue Belohnung</label><input type="text" id="r-title" maxlength="40" placeholder="z. B. Kinoabend">
+      <label for="r-cost">Kosten in Punkten</label><input type="number" id="r-cost" inputmode="numeric" min="1" max="99" value="5">
+      <p class="muted small">Eine Familien-Quest = 1 Punkt (höchstens eine pro Tag), ein Familien-Boss der Woche = 3 Punkte. Die Spielzeit zählt nicht.</p>
+      <button class="btn" data-act="rewardAdd">Belohnung anlegen</button><button class="btn ghost" data-act="pinChange">PIN ändern</button><button class="btn ghost" data-act="close">Fertig und sperren</button>`);
+    $('sheet-body').scrollTop = scroll;
+  }
+
+  // Änderung durch Eltern: nur im entsperrten Bereich
+  function parentChange(change) {
+    if (!unlocked) return closeSheet();
+    change(); save(); render(false); parentSheet();
+  }
+
   const ACTIONS = {
+    parent: () => {
+      if (!S.parent) return setupSheet('<b>Das machen die Eltern.</b> Bitte eine PIN wählen, die Ihr Kind nicht kennt. Sie lässt sich ohne die alte PIN nicht ändern.');
+      openSheet(`<h3>Eltern-Bereich</h3><p class="muted small">PIN eingerichtet am ${L.parse(S.parent.since).toLocaleDateString('de-DE')}.</p>${pinField('p-pin', 'Eltern-PIN')}<button class="btn" data-act="unlock">Entsperren</button><button class="btn ghost" data-act="close">Abbrechen</button>`);
+    },
+    pinSave: async () => {
+      const pin = $('p-new').value;
+      if (!/^\d{4}$/.test(pin)) return toast('Bitte genau 4 Ziffern.');
+      if (pin !== $('p-again').value) return toast('Die Eingaben sind verschieden.');
+      if (S.parent && !unlocked) return closeSheet();
+      const salt = Math.random().toString(36).slice(2);
+      S.parent = { salt, hash: await pinHash(pin, salt), since: today(), fails: 0, lockedUntil: 0 };
+      unlocked = true; save(); render(false); parentSheet(); toast('PIN gespeichert.');
+    },
+    unlock: async () => {
+      const p = S.parent;
+      if (Date.now() < p.lockedUntil) return toast('Zu viele Versuche – kurz warten.');
+      if (await pinHash($('p-pin').value, p.salt) !== p.hash) {
+        if (++p.fails >= 5) { p.fails = 0; p.lockedUntil = Date.now() + 5 * 60000; }
+        save(); $('p-pin').value = '';
+        return toast(p.lockedUntil > Date.now() ? '5 Fehlversuche – 5 Minuten gesperrt.' : 'Falsche PIN.');
+      }
+      p.fails = 0; unlocked = true; save(); $('sheet-body').scrollTop = 0; parentSheet();
+    },
+    pinChange: () => { if (unlocked) setupSheet('Neue PIN wählen.'); },
+    confirm: (v) => parentChange(() => { S.confirmed[v] = L.parentPoints(v.split('|')[1]); toast('Bestätigt.'); sound([523, 784]); }),
+    rewardAdd: () => {
+      const title = $('r-title').value.trim(), cost = Math.round(Number($('r-cost').value));
+      if (!title) return toast('Wie heißt die Belohnung?');
+      if (!(cost >= 1 && cost <= 99)) return toast('Kosten zwischen 1 und 99 Punkten.');
+      parentChange(() => { S.rewards.push({ id: 'r' + Date.now(), title, cost }); });
+    },
+    rewardDel: (id) => parentChange(() => { S.rewards = S.rewards.filter((r) => r.id !== id); }),
+    redeem: (id) => parentChange(() => {
+      const r = S.rewards.find((x) => x.id === id);
+      if (r && !r.redeemed && L.balance(S) >= r.cost) { r.redeemed = today(); confetti(160); sound([523, 659, 784, 1046]); toast('Eingelöst 🎉'); }
+    }),
     closeLevel: () => { $('levelup').hidden = true; },
     close: closeSheet,
     newsOk: () => { S.news = NEWS_ID; save(); closeSheet(); },
@@ -332,6 +417,7 @@
     quest: (_, el) => {
       const { id, key, xp } = el.dataset;
       const day = S.quests[key] || (S.quests[key] = {});
+      if (S.confirmed[key + '|' + id]) return toast('Schon von deinen Eltern bestätigt.');
       if (day[id]) return commit(() => { delete day[id]; }, 'Zurückgenommen.');
       commit(() => { day[id] = Number(xp); }, 'Quest erledigt!');
     },
@@ -345,7 +431,7 @@
         else { await navigator.clipboard.writeText(text); closeSheet(); toast('Kopiert – füg es in den Chat ein.'); }
       } catch (e) { if (e.name !== 'AbortError') toast('Teilen ging nicht – Text bitte selbst kopieren.'); }
     },
-    reset: () => openSheet('<h3>Wirklich alles löschen?</h3><p>Level, Quests und Spielzeiten sind dann weg. Das lässt sich nicht rückgängig machen.</p><button class="btn danger" data-act="resetNow">Ja, alles löschen</button><button class="btn ghost" data-act="close">Abbrechen</button>'),
+    reset: () => openSheet('<h3>Wirklich alles löschen?</h3><p>Level, Quests, Spielzeiten, Belohnungen und Eltern-PIN sind dann weg. Das lässt sich nicht rückgängig machen.</p><button class="btn danger" data-act="resetNow">Ja, alles löschen</button><button class="btn ghost" data-act="close">Abbrechen</button>'),
     resetNow: () => { localStorage.removeItem(STORE); S = blank(); closeSheet(); startOnboarding(0); }
   };
 
@@ -355,6 +441,9 @@
     const el = e.target.closest('[data-act]');
     if (el) ACTIONS[el.dataset.act](el.dataset.v, el);
   });
+
+  // Eltern-Bereich sperren, sobald die App in den Hintergrund geht
+  document.addEventListener('visibilitychange', () => { if (document.hidden && unlocked) closeSheet(); });
 
   // Laufenden Timer anzeigen; bei Tageswechsel neu zeichnen
   let ticks = 0;

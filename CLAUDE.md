@@ -5,4 +5,5 @@
 - Rechenlogik in `logic.js`, Tests: `jsc logic.js tools/test.js`.
 - Bei Änderungen `VERSION` in `sw.js` hochzählen und `NEWS_ID`/`NEWS` in `app.js` ersetzen (Pop-up nach Update).
 - Kein heimliches Mitlesen: Teilen mit anderen nur sichtbar und freiwillig.
+- Eltern-Belohnungen zählen nur bestätigte Familien-Quests, nie die Spielzeit.
 - Nie XP abziehen, nicht beschämen.

@@ -41,4 +41,16 @@ var w = L.week(s, '2026-11-27');
 eq([w.days.length, w.total, w.logged, w.avg, w.prevAvg], [7, 240, 2, 120, 600], 'Woche');
 eq(L.yearDays(120), 30, 'Jahreshochrechnung');
 eq(L.badges(S(), '2026-11-27').filter(function (b) { return b.got; }).length, 0, 'keine Abzeichen am Anfang');
+// Eltern-Belohnungen: nur Familien-Quests und Familien-Bosse zählen, erst nach Bestätigung
+eq([L.parentPoints('f1'), L.parentPoints('b1'), L.parentPoints('b5'), L.parentPoints('b2'), L.parentPoints('m1'), L.parentPoints('s1')], [1, 3, 3, 0, 0, 0], 'Punkte');
+s = S(); s.quests = { '2026-11-27': { f2: 50, m3: 40 }, '2026-11-23': { b5: 150 }, '2026-11-26': { f1: 50 } };
+eq(L.pending(s).map(function (x) { return [x.key, x.id, x.points]; }), [['2026-11-23', 'b5', 3], ['2026-11-26', 'f1', 1], ['2026-11-27', 'f2', 1]], 'wartend');
+eq(L.pending(s)[0].title, 'Großprojekt', 'Titel');
+eq(L.balance(s), 0, 'ohne Bestätigung keine Punkte');
+s.confirmed = { '2026-11-23|b5': 3, '2026-11-27|f2': 1 };
+eq(L.pending(s).length, 1, 'bestätigte verschwinden');
+eq(L.balance(s), 4, 'Guthaben');
+s.rewards = [{ id: 'r1', title: 'Kino', cost: 3, redeemed: '2026-11-27' }, { id: 'r2', title: 'Pizza', cost: 5 }];
+eq(L.balance(s), 1, 'Eingelöstes wird abgezogen');
+eq(L.balance(S()), 0, 'alter Spielstand ohne Felder');
 print(fails ? fails + ' Fehler' : 'ALLE TESTS OK');

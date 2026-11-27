@@ -79,6 +79,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--cyan); outl
 .quest.done { opacity: .6; } .quest.done .check { background: var(--lime); color: #0b0820; }
 .card.boss { border: 2px solid var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.3); }
 
+.reward + .reward { margin-top: 12px; }
+.entry .chip { white-space: nowrap; margin-left: 8px; }
+
 /* Stats */
 .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 170px; align-items: end; position: relative; margin-top: 8px; }
 .bars div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: .72rem; color: var(--muted); gap: 4px; }
@@ -101,7 +104,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--cyan); outl
 .ob-icon { font-size: 4rem; margin-bottom: 8px; }
 .value { font-size: 3.4rem; font-weight: 900; text-align: center; margin: 22px 0 4px; font-variant-numeric: tabular-nums; }
 input[type=range] { width: 100%; accent-color: var(--violet); height: 40px; }
-input[type=text], input[type=number], textarea { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.3); font-size: 1.1rem; color: var(--text); }
+input[type=text], input[type=number], input[type=password], textarea { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.3); font-size: 1.1rem; color: var(--text); }
 textarea { font-size: .9rem; min-height: 190px; font-family: inherit; }
 .avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
 .avatars button { font-size: 2rem; padding: 12px 0; border-radius: 16px; border: 2px solid var(--line); background: var(--card); }

@@ -186,5 +186,19 @@
     ].map(([icon, name, text, got]) => ({ icon, name, text, got }));
   }
 
-  root.Logic = { dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
+  // Eltern-Belohnungen: zählen nur Dinge, die Eltern selbst sehen können – nie die Spielzeit
+  const parentPoints = (id) => (id[0] === 'f' ? 1 : id === 'b1' || id === 'b5' ? 3 : 0);
+  const ALL_QUESTS = Object.values(QUESTS).flat().concat(BOSSES);
+
+  function pending(s) {
+    const done = s.confirmed || {};
+    return Object.keys(s.quests).sort().flatMap((key) => Object.keys(s.quests[key])
+      .filter((id) => parentPoints(id) && !done[key + '|' + id])
+      .map((id) => { const [, icon, title] = ALL_QUESTS.find((q) => q[0] === id); return { key, id, icon, title, points: parentPoints(id) }; }));
+  }
+
+  const balance = (s) => Object.values(s.confirmed || {}).reduce((a, p) => a + p, 0)
+    - (s.rewards || []).reduce((a, r) => a + (r.redeemed ? r.cost : 0), 0);
+
+  root.Logic = { parentPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
 })(globalThis);
