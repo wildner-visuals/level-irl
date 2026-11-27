@@ -53,7 +53,7 @@
   // XP nur für von Eltern bestätigte Quests: selbst Eingetragenes zählt nicht
   const xp = (s) => questList(s).reduce((a, q) => a + q.xp, 0);
 
-  const RANKS = [[1, 'Noob'], [2, 'Rookie'], [4, 'Side-Quester'], [6, 'Grinder'], [9, 'Skiller'], [12, 'Tryhard'], [16, 'Pro'], [20, 'Hardskiller'], [25, 'Elite'], [30, 'Legende'], [40, 'GOAT']];
+  const RANKS = [[1, 'Noob'], [2, 'Rookie'], [4, 'Side-Quester'], [6, 'Grinder'], [9, 'Skiller'], [12, 'Tryhard'], [14, 'Sweat'], [16, 'Pro'], [18, 'Clutch-Master'], [20, 'Hardskiller'], [23, 'Carry'], [25, 'Elite'], [28, 'MVP'], [30, 'Legende'], [35, 'Unreal'], [40, 'GOAT'], [50, 'Mythos'], [60, 'Final Boss'], [75, 'Gott-Modus'], [100, 'Unsterblich']];
   const NEED_MAX = 600; // mehr XP kostet kein Level, damit Punkte erreichbar bleiben
   const need = (lvl) => Math.min(100 + (lvl - 1) * 50, NEED_MAX);
   const rankOf = (lvl) => RANKS.filter((r) => lvl >= r[0]).pop()[1];
@@ -171,24 +171,65 @@
   // Durchschnitt pro Tag -> volle 24-Stunden-Tage pro Jahr
   const yearDays = (avgMin) => Math.round((avgMin * 365) / 1440);
 
+  // Längste Serie überhaupt, damit verdiente Abzeichen bleiben
+  function bestStreak(s) {
+    let best = 0, run = 0, prev = null;
+    for (const k of loggedDays(s)) {
+      run = prev && addDays(prev, 1) === k ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = k;
+    }
+    return best;
+  }
+
   function badges(s, today) {
-    const done = questList(s), st = streak(s, today), lvl = level(xp(s)).level;
-    const under = loggedDays(s).filter((k) => k < today && underGoal(s, k)).length;
+    const done = questList(s), st = bestStreak(s), lvl = level(xp(s)).level, days = loggedDays(s);
+    const past = days.filter((k) => k < today);
+    const under = past.filter((k) => underGoal(s, k)).length;
+    const zeros = past.filter((k) => !minutesOn(s, k)).length;
     const count = (prefix) => done.filter((q) => q.id[0] === prefix).length;
-    const zeroDay = loggedDays(s).some((k) => k < today && !minutesOn(s, k));
+    const redeemed = (s.rewards || []).filter((r) => r.redeemed).length;
+    // Alle drei Tagesquests eines Tages bestätigt
+    const perfect = Object.values(done.filter((q) => q.id[0] !== 'b').reduce((a, q) => { a[q.key] = (a[q.key] || 0) + 1; return a; }, {})).filter((n) => n >= 3).length;
+    const weekend = done.some((q) => q.id[0] !== 'b' && weekday(q.key) > 4);
     return [
-      ['🎬', 'First Blood', 'Erste Spielzeit eingetragen', loggedDays(s).length >= 1],
+      ['🎬', 'First Blood', 'Erste Spielzeit eingetragen', days.length >= 1],
       ['✅', 'Quest accepted', 'Erste Quest bestätigt', done.length >= 1],
       ['🔥', 'On Fire', '3 Tage am Stück eingetragen', st >= 3],
+      ['📅', 'Wochen-Streak', '7 Tage am Stück', st >= 7],
       ['🌋', 'Unaufhaltbar', '14 Tage am Stück', st >= 14],
+      ['☄️', 'Monster-Streak', '30 Tage am Stück', st >= 30],
+      ['🪐', 'Endlos-Modus', '100 Tage am Stück', st >= 100],
       ['🎯', 'Im Ziel', '5 Tage unter deinem Ziel', under >= 5],
       ['🏰', 'Disziplin-Tank', '20 Tage unter deinem Ziel', under >= 20],
+      ['🧘', 'Zen-Meister', '50 Tage unter deinem Ziel', under >= 50],
+      ['👻', 'Ghost Mode', 'Ein ganzer Tag ohne Zocken', zeros >= 1],
+      ['🥷', 'Stealth-Profi', '5 Tage ohne Zocken', zeros >= 5],
+      ['🌌', 'Offline-Legende', '15 Tage ohne Zocken', zeros >= 15],
+      ['💎', 'Perfect Day', 'Alle 3 Tagesquests an einem Tag', perfect >= 1],
+      ['👑', 'Flawless', '7 perfekte Tage', perfect >= 7],
+      ['🛋️', 'Weekend Warrior', 'Quest am Wochenende', weekend],
       ['❤️', 'Familienheld', '10 Familien-Quests', count('f') >= 10],
+      ['🦸', 'Haus-MVP', '30 Familien-Quests', count('f') >= 30],
       ['🥾', 'Entdecker', '10 Draußen-Quests', count('m') >= 10],
-      ['🐉', 'Bossjäger', 'Erste Boss-Quest besiegt', count('b') >= 1],
-      ['👻', 'Ghost Mode', 'Ein ganzer Tag ohne Zocken', zeroDay],
-      ['⭐', 'Level 10', 'Level 10 erreicht', lvl >= 10],
-      ['💯', 'Century', '100 Quests erledigt', done.length >= 100]
+      ['🏔️', 'Open-World-Profi', '30 Draußen-Quests', count('m') >= 30],
+      ['🧪', 'Selfcare', '10 Self-Quests', count('s') >= 10],
+      ['⚙️', 'Max Stats', '30 Self-Quests', count('s') >= 30],
+      ['🐉', 'Bossjäger', 'Erster Boss besiegt', count('b') >= 1],
+      ['⚔️', 'Drachentöter', '5 Bosse besiegt', count('b') >= 5],
+      ['🛡️', 'Raid-Leader', '15 Bosse besiegt', count('b') >= 15],
+      ['🔟', 'Warm-up', '10 Quests', done.length >= 10],
+      ['🏅', 'Halbzeit', '50 Quests', done.length >= 50],
+      ['💯', 'Century', '100 Quests', done.length >= 100],
+      ['🚀', 'Maschine', '300 Quests', done.length >= 300],
+      ['🎁', 'First Loot', 'Erste Belohnung eingelöst', redeemed >= 1],
+      ['💰', 'Loot-Sammler', '5 Belohnungen eingelöst', redeemed >= 5],
+      ['🖐️', 'High Five', 'Level 5', lvl >= 5],
+      ['⭐', 'Level 10', 'Level 10', lvl >= 10],
+      ['🌟', 'Level 20', 'Level 20', lvl >= 20],
+      ['✨', 'Level 30', 'Level 30', lvl >= 30],
+      ['🐐', 'GOAT', 'Level 40', lvl >= 40],
+      ['🔱', 'Mythos', 'Level 50', lvl >= 50]
     ].map(([icon, name, text, got]) => ({ icon, name, text, got }));
   }
 
@@ -216,5 +257,5 @@
   const balance = (s) => Math.max(0, levelPoints(level(xp(s)).level)
     - (s.rewards || []).reduce((a, r) => a + (r.redeemed ? r.cost : 0), 0));
 
-  root.Logic = { xpFor, roadmap, levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
+  root.Logic = { bestStreak, xpFor, roadmap, levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
 })(globalThis);

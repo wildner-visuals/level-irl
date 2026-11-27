@@ -63,4 +63,11 @@ eq([L.xp(s), L.level(200).level, L.balance(s)], [200, 2, 1], 'Guthaben aus Level
 s.rewards = [{ id: 'r1', title: 'Kino', cost: 5, redeemed: '2026-11-27' }];
 eq(L.balance(s), 0, 'nie negativ');
 eq(L.balance(S()), 0, 'alter Spielstand ohne Felder');
+// mehr Abzeichen und Ränge; verdiente Serien-Abzeichen bleiben
+eq(L.badges(S(), '2026-11-27').length >= 36, true, 'viele Abzeichen');
+eq(L.badges(S(), '2026-11-27').filter(function (b) { return b.got; }).length, 0, 'neu: keines');
+s = S(); s.zero = { '2026-10-01': true, '2026-10-02': true, '2026-10-03': true, '2026-10-10': true };
+eq(L.bestStreak(s), 3, 'beste Serie');
+eq(L.badges(s, '2026-11-27').filter(function (b) { return b.name === 'On Fire'; })[0].got, true, 'bleibt nach Riss');
+eq([14, 18, 23, 50, 100].map(function (l) { return L.level(L.xpFor(l)).rank; }), ['Sweat', 'Clutch-Master', 'Carry', 'Mythos', 'Unsterblich'], 'neue Ränge');
 print(fails ? fails + ' Fehler' : 'ALLE TESTS OK');

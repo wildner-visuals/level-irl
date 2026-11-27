@@ -3,11 +3,10 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-27-fahrplan';
+  const NEWS_ID = '2026-11-27-abzeichen';
   const NEWS = [
-    ['Neue Punkteregel:', '1 Belohnungspunkt je Level, bei jedem zehnten Level 3.'],
-    ['Quest-XP:', 'Familie 50, Bewegung 30, Kleinkram 10.'],
-    ['Level-Fahrplan:', 'Unter Stats siehst du, was als Nächstes kommt.']
+    ['Neue Abzeichen:', 'Jetzt gibt es 37 zum Sammeln. Schau unter Stats.'],
+    ['Mehr Ränge:', 'Sweat, Carry, MVP und noch einige mehr bis Level 100.']
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -235,7 +234,7 @@
       ${w.avg ? `<div class="card glow center-text"><p class="muted">Bei diesem Tempo sind das pro Jahr</p><div class="huge grad">${L.yearDays(w.avg)}</div><p><b>komplette Tage vor dem Screen.</b></p><p class="muted small">Eine Stunde weniger am Tag schenkt dir ${L.yearDays(60)} volle Tage im Jahr${p.dreams.length ? ' – Zeit für: ' + esc(p.dreams.join(', ')) : ''}.</p></div>` : ''}
       <div class="card"><h2>Realitäts-Check</h2>${reality}</div>
       <div class="card"><h2>🗺️ Level-Fahrplan</h2>${roadmapTable(L.level(L.xp(S)).level)}<p class="muted small" style="margin-top:10px">Bei jedem zehnten Level gibt es 3 Punkte und die nächste Übersicht.</p></div>
-      <h2 style="margin-top:22px">Abzeichen</h2><div class="badges">${L.badges(S, t).map((b) => `<div class="badge ${b.got ? '' : 'locked'}"><b>${b.icon}</b><strong>${b.name}</strong><span class="muted">${b.text}</span></div>`).join('')}</div>`;
+      <h2 style="margin-top:22px">Abzeichen · ${L.badges(S, t).filter((b) => b.got).length} / ${L.badges(S, t).length}</h2><div class="badges">${L.badges(S, t).map((b) => `<div class="badge ${b.got ? '' : 'locked'}"><b>${b.icon}</b><strong>${b.name}</strong><span class="muted">${b.text}</span></div>`).join('')}</div>`;
   }
 
   function viewProfile() {
