@@ -3,8 +3,9 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-28-progression';
+  const NEWS_ID = '2026-11-28-hilfe';
   const NEWS = [
+    ['Hilfe-Knopf unten rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet per Telegram und E-Mail bei Julius, mit App und Uhrzeit.'],
     ['Progression erweitert:', '37 freischaltbare Abzeichen, zu finden unter Stats.'],
     ['Rangsystem bis Level 100:', 'Neue Stufen wie Sweat, Carry und MVP.']
   ];
