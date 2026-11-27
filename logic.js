@@ -54,11 +54,21 @@
   const xp = (s) => questList(s).reduce((a, q) => a + q.xp, 0);
 
   const RANKS = [[1, 'Noob'], [2, 'Rookie'], [4, 'Side-Quester'], [6, 'Grinder'], [9, 'Skiller'], [12, 'Tryhard'], [16, 'Pro'], [20, 'Hardskiller'], [25, 'Elite'], [30, 'Legende'], [40, 'GOAT']];
+  const NEED_MAX = 600; // mehr XP kostet kein Level, damit Punkte erreichbar bleiben
+  const need = (lvl) => Math.min(100 + (lvl - 1) * 50, NEED_MAX);
+  const rankOf = (lvl) => RANKS.filter((r) => lvl >= r[0]).pop()[1];
+
+  // Gesamt-XP, ab denen ein Level erreicht ist
+  function xpFor(lvl) {
+    let sum = 0;
+    for (let l = 1; l < lvl; l++) sum += need(l);
+    return sum;
+  }
+
   function level(total) {
-    let lvl = 1, need = 100, into = total;
-    while (into >= need) { into -= need; lvl++; need += 50; }
-    const rank = RANKS.filter((r) => lvl >= r[0]).pop()[1];
-    return { level: lvl, into, need, rank };
+    let lvl = 1, into = total;
+    while (into >= need(lvl)) { into -= need(lvl); lvl++; }
+    return { level: lvl, into, need: need(lvl), rank: rankOf(lvl) };
   }
 
   function streak(s, today) {
@@ -113,7 +123,7 @@
     return ['family', 'move', 'self'].map((kind, i) => {
       const list = QUESTS[kind];
       const [id, icon, title, text] = list[(dayNumber(k) + i * 2) % list.length];
-      return { id, icon, title, text: text.replace('{m}', m), kind, xp: kind === 'family' ? 50 : kind === 'move' ? 40 : 30 };
+      return { id, icon, title, text: text.replace('{m}', m), kind, xp: kind === 'family' ? 50 : kind === 'move' ? 30 : 10 };
     });
   }
 
@@ -182,11 +192,20 @@
     ].map(([icon, name, text, got]) => ({ icon, name, text, got }));
   }
 
-  // Belohnungspunkte gibt es beim Levelaufstieg: Level 2–4 je 1, 5–9 je 2, 10–14 je 3 …
+  // Je Levelaufstieg 1 Belohnungspunkt, bei jedem zehnten Level 2 extra.
+  // Gleichbleibend, damit einmal festgelegte Preise der Eltern nichts an Wert verlieren.
+  const gain = (lvl) => (lvl < 2 ? 0 : lvl % 10 === 0 ? 3 : 1);
   function levelPoints(lvl) {
     let sum = 0;
-    for (let l = 2; l <= lvl; l++) sum += 1 + Math.floor(l / 5);
+    for (let l = 2; l <= lvl; l++) sum += gain(l);
     return sum;
+  }
+
+  // Die kommenden Level bis zum nächsten Zehner
+  function roadmap(lvl) {
+    const end = Math.floor(lvl / 10) * 10 + 10;
+    const start = lvl < 10 ? 2 : end - 9;
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i).map((l) => ({ level: l, rank: rankOf(l), xp: xpFor(l), points: gain(l) }));
   }
   const ALL_QUESTS = Object.values(QUESTS).flat().concat(BOSSES);
 
@@ -197,5 +216,5 @@
   const balance = (s) => Math.max(0, levelPoints(level(xp(s)).level)
     - (s.rewards || []).reduce((a, r) => a + (r.redeemed ? r.cost : 0), 0));
 
-  root.Logic = { levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
+  root.Logic = { xpFor, roadmap, levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
 })(globalThis);

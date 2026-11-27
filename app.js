@@ -3,11 +3,11 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-27-raenge';
+  const NEWS_ID = '2026-11-27-fahrplan';
   const NEWS = [
-    ['XP nur mit Bestätigung:', 'Jede Quest und der Boss zählen erst, wenn deine Eltern sie bestätigt haben.'],
-    ['Belohnungspunkte:', 'Die gibt es jetzt beim Levelaufstieg. Je höher dein Level, desto mehr.'],
-    ['Neue Ränge:', 'Vom Noob bis zum GOAT.']
+    ['Neue Punkteregel:', '1 Belohnungspunkt je Level, bei jedem zehnten Level 3.'],
+    ['Quest-XP:', 'Familie 50, Bewegung 30, Kleinkram 10.'],
+    ['Level-Fahrplan:', 'Unter Stats siehst du, was als Nächstes kommt.']
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -79,7 +79,7 @@
     if (gain > 0) { sound([523, 659, 784]); confetti(50); }
     if (lvl.level > lvlBefore) {
       sound([523, 659, 784, 1046, 1318]); confetti(180);
-      $('levelup').innerHTML = `<div class="pop"><div style="font-size:5rem">${S.profile.avatar}</div><h1 class="grad" style="font-size:3.2rem">LEVEL UP!</h1><div class="huge">${lvl.level}</div><p class="rank">${lvl.rank}</p><p class="xp">Belohnungspunkte: +${L.levelPoints(lvl.level) - L.levelPoints(lvlBefore)}</p><br><button class="btn" data-act="closeLevel">Weiter</button></div>`;
+      $('levelup').innerHTML = `<div class="pop"><div style="font-size:5rem">${S.profile.avatar}</div><h1 class="grad" style="font-size:3.2rem">LEVEL UP!</h1><div class="huge">${lvl.level}</div><p class="rank">${lvl.rank}</p><p class="xp">Belohnungspunkte: +${L.levelPoints(lvl.level) - L.levelPoints(lvlBefore)}</p>${Math.floor(lvl.level / 10) > Math.floor(lvlBefore / 10) ? `<h2 style="margin-top:14px">Das kommt als Nächstes</h2>${roadmapTable(lvl.level)}` : ''}<br><button class="btn" data-act="closeLevel">Weiter</button></div>`;
       $('levelup').hidden = false;
     }
   }
@@ -184,7 +184,11 @@
     if (!S.parent) return waiting ? `<div class="card"><h2>⏳ Wartet auf Bestätigung: ${waiting}</h2><p class="muted small">XP gibt es erst, wenn deine Eltern bestätigt haben. Dafür brauchen sie einmal ihre PIN.</p><button class="link" data-act="parent">Eltern-PIN einrichten →</button></div>` : '';
     const open = S.rewards.filter((r) => !r.redeemed), have = L.balance(S);
     const list = open.map((r) => `<div class="reward"><div class="row between"><b>${esc(r.title)}</b><span class="small">${Math.min(have, r.cost)} / ${r.cost}</span></div><div class="xpbar"><i style="width:${Math.min(100, (have / r.cost) * 100)}%"></i></div>${have >= r.cost ? '<p class="small xp">Freigeschaltet! Zeig es deinen Eltern.</p>' : ''}</div>`).join('');
-    return `<div class="card"><h2>🎁 Belohnungen · ${have} Punkt${have === 1 ? '' : 'e'}</h2>${list || '<p class="muted small">Noch keine Belohnung hinterlegt.</p>'}<p class="muted small" style="margin-top:10px">Punkte gibt es beim Levelaufstieg.${waiting ? ` ⏳ Wartet auf Bestätigung: ${waiting}` : ''}</p><button class="link" data-act="parent">Eltern-Bereich →</button></div>`;
+    return `<div class="card"><h2>🎁 Belohnungen · ${have} Punkt${have === 1 ? '' : 'e'}</h2>${list || '<p class="muted small">Noch keine Belohnung hinterlegt.</p>'}<p class="muted small" style="margin-top:10px">1 Punkt je Level, bei jedem zehnten 3.${waiting ? ` ⏳ Wartet auf Bestätigung: ${waiting}` : ''}</p><button class="link" data-act="parent">Eltern-Bereich →</button></div>`;
+  }
+
+  function roadmapTable(lvl) {
+    return `<table class="road"><tr><th>Level</th><th>Rang</th><th>ab XP</th><th>Punkte</th></tr>${L.roadmap(lvl).map((r) => `<tr class="${r.level <= lvl ? 'reached' : ''}"><td>${r.level}</td><td>${r.rank}</td><td>${r.xp.toLocaleString('de-DE')}</td><td>+${r.points}</td></tr>`).join('')}</table>`;
   }
 
   // ---- Ansichten ------------------------------------------------------
@@ -230,6 +234,7 @@
         <div class="card"><span class="muted small">Ø pro Tag</span><strong>${w.logged ? L.fmt(w.avg) : '–'}</strong></div><div class="card"><span class="muted small">zur Vorwoche</span><strong>${diff === null ? '–' : (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + L.fmt(Math.abs(diff))}</strong></div></div>
       ${w.avg ? `<div class="card glow center-text"><p class="muted">Bei diesem Tempo sind das pro Jahr</p><div class="huge grad">${L.yearDays(w.avg)}</div><p><b>komplette Tage vor dem Screen.</b></p><p class="muted small">Eine Stunde weniger am Tag schenkt dir ${L.yearDays(60)} volle Tage im Jahr${p.dreams.length ? ' – Zeit für: ' + esc(p.dreams.join(', ')) : ''}.</p></div>` : ''}
       <div class="card"><h2>Realitäts-Check</h2>${reality}</div>
+      <div class="card"><h2>🗺️ Level-Fahrplan</h2>${roadmapTable(L.level(L.xp(S)).level)}<p class="muted small" style="margin-top:10px">Bei jedem zehnten Level gibt es 3 Punkte und die nächste Übersicht.</p></div>
       <h2 style="margin-top:22px">Abzeichen</h2><div class="badges">${L.badges(S, t).map((b) => `<div class="badge ${b.got ? '' : 'locked'}"><b>${b.icon}</b><strong>${b.name}</strong><span class="muted">${b.text}</span></div>`).join('')}</div>`;
   }
 
@@ -308,6 +313,28 @@
     openSheet(`<h3>Eltern-PIN festlegen</h3><p>${intro}</p>${pinField('p-new', '4 Ziffern')}${pinField('p-again', 'Noch einmal')}<button class="btn" data-act="pinSave">Speichern</button><button class="btn ghost" data-act="close">Abbrechen</button>`);
   }
 
+  function guideSheet() {
+    openSheet(`<h3>Kurz erklärt für Eltern</h3>
+      <ul>
+        <li><b>Abhaken und bestätigen:</b> Ihr Kind hakt Quests ab, Sie bestätigen nur, was wirklich passiert ist. Erst dann gibt es XP.</li>
+        <li><b>XP je Aufgabe:</b> Familie 50, Bewegung 30, Kleinkram wie Wasser trinken 10, Wochen-Boss 150.</li>
+        <li><b>Punkte:</b> Für jedes neue Level 1 Punkt, bei Level 10, 20, 30 … 3 Punkte. Mit Punkten werden Ihre Belohnungen bezahlt.</li>
+        <li><b>Tempo:</b> Am Anfang kommen die Punkte schnell. Später etwa einer pro Woche, wenn gut mitgemacht wird.</li>
+      </ul>
+      <h2 style="margin-top:18px">Vorschlag für Preise</h2>
+      <table class="road"><tr><th>Belohnung</th><th>Punkte</th><th>später etwa</th></tr>
+        <tr><td>Klein: Lieblingsessen aussuchen</td><td>3</td><td>3 Wochen</td></tr>
+        <tr><td>Mittel: Kinoabend</td><td>6</td><td>6 Wochen</td></tr>
+        <tr><td>Groß: z. B. Geld für ein Spiel</td><td>15</td><td>3 Monate</td></tr>
+      </table>
+      <p class="muted small" style="margin-top:12px">Am besten gemeinsam mit Ihrem Kind festlegen. Zugesagtes dann auch einlösen. Die Spielzeit bringt weder XP noch Punkte.</p>
+      <button class="btn" data-act="guideOk">Verstanden</button>`);
+    $('sheet-body').scrollTop = 0;
+  }
+
+  // Beim allerersten Mal zuerst die Erklärung zeigen
+  const enterParent = () => { if (S.parent.guide) { $('sheet-body').scrollTop = 0; parentSheet(); } else guideSheet(); };
+
   function parentSheet() {
     const waiting = L.pending(S), have = L.balance(S), scroll = $('sheet-body').scrollTop;
     const day = (k) => L.parse(k).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -316,9 +343,9 @@
       <p class="muted small">Nur bestätigen, was Sie wirklich gesehen haben. Was nicht stimmt, einfach stehen lassen.</p>
       <h2 style="margin-top:22px">Belohnungen · Guthaben ${have} P.</h2>${S.rewards.map((r) => `<div class="entry"><span><b>${esc(r.title)}</b><br><span class="muted small">${r.cost} P.${r.redeemed ? ' · eingelöst am ' + day(r.redeemed) : ''}</span></span><span>${!r.redeemed && have >= r.cost ? `<button class="chip on" data-act="redeem" data-v="${r.id}">Einlösen</button>` : ''}${r.redeemed ? '' : `<button data-act="rewardDel" data-v="${r.id}" aria-label="Belohnung löschen">🗑️</button>`}</span></div>`).join('') || '<p class="muted small">Noch keine.</p>'}
       <label for="r-title">Neue Belohnung</label><input type="text" id="r-title" maxlength="40" placeholder="z. B. Kinoabend">
-      <label for="r-cost">Kosten in Punkten</label><input type="number" id="r-cost" inputmode="numeric" min="1" max="99" value="5">
-      <p class="muted small">Punkte gibt es beim Levelaufstieg: bis Level 4 je 1, ab Level 5 je 2, ab Level 10 je 3 und so weiter. 5 Punkte sind etwa eine gute Woche. XP gibt es nur für bestätigte Quests, die Spielzeit zählt nicht.</p>
-      <button class="btn" data-act="rewardAdd">Belohnung anlegen</button><button class="btn ghost" data-act="pinChange">PIN ändern</button><button class="btn ghost" data-act="close">Fertig und sperren</button>`);
+      <label for="r-cost">Kosten in Punkten</label><input type="number" id="r-cost" inputmode="numeric" min="1" max="99" value="3">
+      <p class="muted small">Richtwert: klein 3, mittel 6, groß 15 Punkte.</p>
+      <button class="btn" data-act="rewardAdd">Belohnung anlegen</button><button class="btn ghost" data-act="guide">❓ So funktioniert’s</button><button class="btn ghost" data-act="pinChange">PIN ändern</button><button class="btn ghost" data-act="close">Fertig und sperren</button>`);
     $('sheet-body').scrollTop = scroll;
   }
 
@@ -339,8 +366,8 @@
       if (pin !== $('p-again').value) return toast('Die Eingaben sind verschieden.');
       if (S.parent && !unlocked) return closeSheet();
       const salt = Math.random().toString(36).slice(2);
-      S.parent = { salt, hash: await pinHash(pin, salt), since: today(), fails: 0, lockedUntil: 0 };
-      unlocked = true; save(); render(false); $('sheet-body').scrollTop = 0; parentSheet(); toast('PIN gespeichert.');
+      S.parent = { salt, hash: await pinHash(pin, salt), since: today(), fails: 0, lockedUntil: 0, guide: !!(S.parent && S.parent.guide) };
+      unlocked = true; save(); render(false); enterParent(); toast('PIN gespeichert.');
     },
     unlock: async () => {
       const p = S.parent;
@@ -350,8 +377,10 @@
         save(); $('p-pin').value = '';
         return toast(p.lockedUntil > Date.now() ? '5 Fehlversuche – 5 Minuten gesperrt.' : 'Falsche PIN.');
       }
-      p.fails = 0; unlocked = true; save(); $('sheet-body').scrollTop = 0; parentSheet();
+      p.fails = 0; unlocked = true; save(); enterParent();
     },
+    guideOk: () => { if (!unlocked) return closeSheet(); S.parent.guide = true; save(); $('sheet-body').scrollTop = 0; parentSheet(); },
+    guide: () => { if (unlocked) guideSheet(); },
     pinChange: () => { if (unlocked) setupSheet('Neue PIN wählen.'); },
     confirm: (v) => { if (!unlocked) return closeSheet(); commit(() => { S.confirmed[v] = true; }, 'Bestätigt.'); parentSheet(); },
     rewardAdd: () => {

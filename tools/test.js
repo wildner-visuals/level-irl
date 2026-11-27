@@ -49,7 +49,16 @@ eq([L.pending(s)[0].title, L.pending(s)[0].xp], ['Tag ohne Konsole', 150], 'Tite
 s.confirmed = { '2026-11-23|b2': true, '2026-11-27|f2': true };
 eq(L.pending(s).length, 2, 'bestätigte verschwinden');
 // Belohnungspunkte kommen aus Levelaufstiegen, höhere Level bringen mehr
-eq([1, 2, 4, 5, 10].map(L.levelPoints), [0, 1, 3, 5, 16], 'Punkte je Level');
+eq([1, 2, 5, 9, 10, 11, 20, 40].map(L.levelPoints), [0, 1, 4, 8, 11, 12, 23, 47], 'ein Punkt je Level, +2 bei jedem zehnten');
+// XP je Level steigt, aber höchstens auf 600 – Punkte bleiben erreichbar
+eq([L.xpFor(1), L.xpFor(2), L.xpFor(10), L.xpFor(11), L.xpFor(20)], [0, 100, 2700, 3250, 8650], 'XP-Schwellen');
+eq([L.level(8649).level, L.level(8650).level, L.level(8650).need], [19, 20, 600], 'Deckel');
+// Banales bringt wenig, Familie viel
+eq(L.dailyQuests('2026-11-27', 0).map(function (x) { return x.xp; }), [50, 30, 10], 'Quest-XP');
+// Fahrplan: vor Level 10 bis 10, danach die nächsten zehn
+eq(L.roadmap(1).map(function (x) { return x.level; }), [2, 3, 4, 5, 6, 7, 8, 9, 10], 'Fahrplan Anfang');
+eq([L.roadmap(10)[0].level, L.roadmap(10).length, L.roadmap(19)[9].level, L.roadmap(20)[0].level], [11, 10, 20, 21], 'Fahrplan ab 10');
+eq(L.roadmap(1)[8], { level: 10, rank: 'Skiller', xp: 2700, points: 3 }, 'Fahrplan-Zeile');
 eq([L.xp(s), L.level(200).level, L.balance(s)], [200, 2, 1], 'Guthaben aus Level');
 s.rewards = [{ id: 'r1', title: 'Kino', cost: 5, redeemed: '2026-11-27' }];
 eq(L.balance(s), 0, 'nie negativ');

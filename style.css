@@ -98,6 +98,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--cyan); outl
 .entry { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .entry button { color: var(--muted); padding: 6px 10px; }
 
+.road { width: 100%; border-collapse: collapse; font-size: .85rem; text-align: left; }
+.road th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.road td, .road th { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.road tr.reached { opacity: .45; }
+.overlay.center > div { max-height: 92dvh; overflow: auto; width: 100%; max-width: 420px; }
+
 /* Onboarding */
 .steps { display: flex; gap: 5px; margin-bottom: 28px; } .steps i { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.12); } .steps i.on { background: var(--grad); }
 .ob-icon { font-size: 4rem; margin-bottom: 8px; }
@@ -115,6 +121,7 @@ nav button { display: flex; flex-direction: column; align-items: center; padding
 nav b { font-size: 1.35rem; } nav button.on { background: rgba(139,92,246,.35); color: var(--text); }
 
 .overlay { position: fixed; inset: 0; background: rgba(5,3,15,.75); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+#levelup { background: rgba(8,5,24,.97); }
 .overlay.center { align-items: center; text-align: center; padding: 20px; z-index: 12; }
 body.sheet-open { overflow: hidden; }
 .panel { overscroll-behavior: contain; width: 100%; max-width: 520px; max-height: 90dvh; overflow: auto; background: #17113a; border: 1px solid var(--line); border-radius: 28px 28px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 22px); animation: up .3s cubic-bezier(.2,.9,.3,1.1); }
