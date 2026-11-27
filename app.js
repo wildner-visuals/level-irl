@@ -3,11 +3,10 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-27-eltern';
+  const NEWS_ID = '2026-11-27-fluessig';
   const NEWS = [
-    ['Belohnungen!', 'Deine Eltern können dir jetzt Belohnungen hinterlegen.'],
-    ['So geht’s:', 'Familien-Quests erledigen, von den Eltern mit ihrer PIN bestätigen lassen, Punkte sammeln.'],
-    ['Wo?', 'Unter Profil → Eltern-Bereich.']
+    ['Flüssiger:', 'Die App läuft jetzt ohne Ruckeln, vor allem im Eltern-Bereich.'],
+    ['Eltern-Bereich:', 'Er sperrt sich erst, wenn die App länger als eine Minute zu war.']
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -85,8 +84,8 @@
   }
 
   // ---- Sheets ---------------------------------------------------------
-  const openSheet = (html) => { $('sheet-body').innerHTML = html; $('sheet').hidden = false; };
-  const closeSheet = () => { $('sheet').hidden = true; unlocked = false; };
+  const openSheet = (html) => { $('sheet-body').innerHTML = html; $('sheet').hidden = false; document.body.classList.add('sheet-open'); };
+  const closeSheet = () => { $('sheet').hidden = true; unlocked = false; document.body.classList.remove('sheet-open'); };
 
   function showNews() {
     if (!S.profile || S.news === NEWS_ID) return;
@@ -97,7 +96,7 @@
   let ob = null, draft = null;
   const hours = (v) => L.fmt(v * 60);
   const STEPS = [
-    { icon: '🎮', title: 'Dein echtes Leben ist das beste Game', text: 'Erstell deinen Charakter. Dauert eine Minute. Alles bleibt auf deinem Gerät.', key: 'name', type: 'name' },
+    { icon: '🎮', title: 'Dein echtes Leben ist das beste Game', text: 'Erstell deinen Charakter. Dauert eine Minute. Alles bleibt auf deinem Gerät. Tipp: Leg die Seite vorher auf den Home-Bildschirm.', key: 'name', type: 'name' },
     { icon: '😴', title: 'Wie lange schläfst du im Schnitt?', text: 'Stunden pro Nacht.', key: 'sleep', type: 'range', min: 4, max: 12, step: .5, label: hours },
     { icon: '🏫', title: 'An wie vielen Tagen hast du Schule oder Ausbildung?', text: 'Tage pro Woche, ab Montag gezählt.', key: 'schoolDays', type: 'range', min: 0, max: 6, step: 1, label: (v) => v + (v === 1 ? ' Tag' : ' Tage') },
     { icon: '⏱️', title: 'Wie lange bist du dort an so einem Tag?', text: 'Unterricht oder Arbeit inklusive Pausen.', key: 'school', type: 'range', min: 0, max: 11, step: .5, label: hours },
@@ -239,7 +238,7 @@
       <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn" data-act="report">📤 Wochenbericht ansehen</button></div>
       <div class="card"><h2>Dein Charakter</h2><p>Tagesziel: <b>${L.fmt(p.goal * 60)}</b> · Schlaf: <b>${L.fmt(p.sleep * 60)}</b></p><br><button class="btn ghost" data-act="editAll">Angaben ändern</button></div>
       <div class="card"><h2>Spielzeit nachschauen</h2><p class="small"><b>iPhone:</b> Einstellungen → Bildschirmzeit.<br><b>Android:</b> Einstellungen → Digitales Wohlbefinden.<br><b>PlayStation / Xbox:</b> Die App kann das nicht auslesen – nutz den Timer beim Start der Konsole.</p></div>
-      <div class="card"><h2>Als App installieren</h2><p class="small"><b>iPhone:</b> in Safari auf Teilen → „Zum Home-Bildschirm“.<br><b>Android:</b> Menü ⋮ → „App installieren“.</p></div>
+      <div class="card"><h2>Als App installieren</h2><p class="muted small">Am besten zuerst installieren und dann einrichten.</p><p class="small"><b>iPhone:</b> in Safari auf Teilen → „Zum Home-Bildschirm“.<br><b>Android:</b> Menü ⋮ → „App installieren“.</p></div>
       <div class="card"><h2>Deine Daten</h2><p class="muted small">Alles liegt nur auf diesem Gerät. Kein Konto, kein Server.</p><button class="link" data-act="reset">Alles löschen …</button></div>`;
   }
 
@@ -442,8 +441,12 @@
     if (el) ACTIONS[el.dataset.act](el.dataset.v, el);
   });
 
-  // Eltern-Bereich sperren, sobald die App in den Hintergrund geht
-  document.addEventListener('visibilitychange', () => { if (document.hidden && unlocked) closeSheet(); });
+  // Eltern-Bereich erst sperren, wenn die App länger als eine Minute im Hintergrund war
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (unlocked && Date.now() - hiddenAt > 60000) closeSheet();
+  });
 
   // Laufenden Timer anzeigen; bei Tageswechsel neu zeichnen
   let ticks = 0;
