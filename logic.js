@@ -45,19 +45,15 @@
   }
 
   const underGoal = (s, k) => checked(s, k) && minutesOn(s, k) <= s.profile.goal * 60;
-  const questList = (s) => Object.values(s.quests).flatMap((day) => Object.keys(day).map((id) => ({ id, xp: day[id] })));
 
-  // XP wird immer aus den Daten berechnet; es gibt nie Abzüge
-  function xp(s, today) {
-    let sum = questList(s).reduce((a, q) => a + q.xp, 0);
-    for (const k of loggedDays(s)) {
-      sum += 20;
-      if (k < today && underGoal(s, k)) sum += 60;
-    }
-    return sum;
-  }
+  const isConfirmed = (s, key, id) => !!(s.confirmed || {})[key + '|' + id];
+  const allQuests = (s) => Object.keys(s.quests).sort().flatMap((key) => Object.keys(s.quests[key]).map((id) => ({ key, id, xp: s.quests[key][id] })));
+  const questList = (s) => allQuests(s).filter((q) => isConfirmed(s, q.key, q.id));
 
-  const RANKS = [[1, 'NPC'], [3, 'Rookie'], [5, 'Side-Quester'], [8, 'Grinder'], [12, 'Pro'], [17, 'Elite'], [23, 'Champion'], [30, 'Legende'], [40, 'Final Boss']];
+  // XP nur für von Eltern bestätigte Quests: selbst Eingetragenes zählt nicht
+  const xp = (s) => questList(s).reduce((a, q) => a + q.xp, 0);
+
+  const RANKS = [[1, 'Noob'], [2, 'Rookie'], [4, 'Side-Quester'], [6, 'Grinder'], [9, 'Skiller'], [12, 'Tryhard'], [16, 'Pro'], [20, 'Hardskiller'], [25, 'Elite'], [30, 'Legende'], [40, 'GOAT']];
   function level(total) {
     let lvl = 1, need = 100, into = total;
     while (into >= need) { into -= need; lvl++; need += 50; }
@@ -130,7 +126,7 @@
     const min = minutesOn(s, k), goal = s.profile.goal * 60;
     const pick = (arr) => arr[hash(k) % arr.length];
     if (!checked(s, k)) return pick([
-      'Noch nichts eingetragen. Starte den Timer, sobald du loslegst – ehrlich spielen gibt XP.',
+      'Noch nichts eingetragen. Starte den Timer, sobald du loslegst – so bleibt deine Flamme an.',
       'Neuer Tag, neue Runde. Erledige eine Quest, bevor du die Konsole anmachst.'
     ]);
     if (!min) return 'Heute noch gar nicht gezockt. Respekt. Das ist Endgame-Niveau. 👑';
@@ -141,11 +137,11 @@
       t + ' heute. Das ist fast ein Arbeitstag. Gönn deinen Augen und deinem Rücken eine Pause.'
     ]);
     if (min > goal) return pick([
-      'Heute ' + t + ' – über deinem Ziel. Kein Drama: Hol dir die XP über eine Quest zurück.',
+      'Heute ' + t + ' – über deinem Ziel. Kein Drama: Schnapp dir jetzt eine Quest.',
       t + ' heute. Nutz morgen den Tag mal für was draußen und hilf 15 Minuten mit.'
     ]);
     return pick([
-      t + ' heute – du liegst unter deinem Ziel. Stark. Wenn der Tag so endet, gibt es morgen +60 XP.',
+      t + ' heute – du liegst unter deinem Ziel. Stark. Genau so weiter.',
       t + ' heute und noch im grünen Bereich. Perfekter Moment für eine Quest.'
     ]);
   }
@@ -166,13 +162,13 @@
   const yearDays = (avgMin) => Math.round((avgMin * 365) / 1440);
 
   function badges(s, today) {
-    const done = questList(s), st = streak(s, today), lvl = level(xp(s, today)).level;
+    const done = questList(s), st = streak(s, today), lvl = level(xp(s)).level;
     const under = loggedDays(s).filter((k) => k < today && underGoal(s, k)).length;
     const count = (prefix) => done.filter((q) => q.id[0] === prefix).length;
     const zeroDay = loggedDays(s).some((k) => k < today && !minutesOn(s, k));
     return [
       ['🎬', 'First Blood', 'Erste Spielzeit eingetragen', loggedDays(s).length >= 1],
-      ['✅', 'Quest accepted', 'Erste Quest erledigt', done.length >= 1],
+      ['✅', 'Quest accepted', 'Erste Quest bestätigt', done.length >= 1],
       ['🔥', 'On Fire', '3 Tage am Stück eingetragen', st >= 3],
       ['🌋', 'Unaufhaltbar', '14 Tage am Stück', st >= 14],
       ['🎯', 'Im Ziel', '5 Tage unter deinem Ziel', under >= 5],
@@ -186,19 +182,20 @@
     ].map(([icon, name, text, got]) => ({ icon, name, text, got }));
   }
 
-  // Eltern-Belohnungen: zählen nur Dinge, die Eltern selbst sehen können – nie die Spielzeit
-  const parentPoints = (id) => (id[0] === 'f' ? 1 : id === 'b1' || id === 'b5' ? 3 : 0);
+  // Belohnungspunkte gibt es beim Levelaufstieg: Level 2–4 je 1, 5–9 je 2, 10–14 je 3 …
+  function levelPoints(lvl) {
+    let sum = 0;
+    for (let l = 2; l <= lvl; l++) sum += 1 + Math.floor(l / 5);
+    return sum;
+  }
   const ALL_QUESTS = Object.values(QUESTS).flat().concat(BOSSES);
 
-  function pending(s) {
-    const done = s.confirmed || {};
-    return Object.keys(s.quests).sort().flatMap((key) => Object.keys(s.quests[key])
-      .filter((id) => parentPoints(id) && !done[key + '|' + id])
-      .map((id) => { const [, icon, title] = ALL_QUESTS.find((q) => q[0] === id); return { key, id, icon, title, points: parentPoints(id) }; }));
-  }
+  // Abgehakt, aber von den Eltern noch nicht bestätigt
+  const pending = (s) => allQuests(s).filter((q) => !isConfirmed(s, q.key, q.id))
+    .map((q) => { const [, icon, title] = ALL_QUESTS.find((x) => x[0] === q.id); return Object.assign({ icon, title }, q); });
 
-  const balance = (s) => Object.values(s.confirmed || {}).reduce((a, p) => a + p, 0)
-    - (s.rewards || []).reduce((a, r) => a + (r.redeemed ? r.cost : 0), 0);
+  const balance = (s) => Math.max(0, levelPoints(level(xp(s)).level)
+    - (s.rewards || []).reduce((a, r) => a + (r.redeemed ? r.cost : 0), 0));
 
-  root.Logic = { parentPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
+  root.Logic = { levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
 })(globalThis);

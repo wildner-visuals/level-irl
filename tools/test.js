@@ -15,11 +15,12 @@ eq(L.splitSession(1000, 1000, 'ps'), [], 'leere Session');
 eq(L.dayBudget(P, '2026-11-27'), { sleep: 480, school: 480, homework: 60, hobby: 60, free: 360 }, 'Freitag');
 eq(L.dayBudget(P, '2026-11-28'), { sleep: 480, school: 0, homework: 0, hobby: 60, free: 900 }, 'Samstag');
 eq(L.fmt(0), '0 Min', 'fmt0'); eq(L.fmt(375), '6 Std 15 Min', 'fmt'); eq(L.fmt(120), '2 Std', 'fmt2');
-// XP: Eintragen 20, vergangener Tag unter Ziel +60, heute zählt der Bonus noch nicht
+// XP gibt es nur für Quests, die die Eltern bestätigt haben – nie fürs Eintragen
 var s = S(); s.sessions = [{ date: '2026-11-26', min: 100 }, { date: '2026-11-27', min: 50 }];
-eq(L.xp(s, '2026-11-27'), 100, 'xp');
-s.quests = { '2026-11-27': { a: 40 } }; eq(L.xp(s, '2026-11-27'), 140, 'xp quests');
-s = S(); s.sessions = [{ date: '2026-11-26', min: 400 }]; eq(L.xp(s, '2026-11-27'), 20, 'über Ziel kein Bonus, kein Abzug');
+eq(L.xp(s), 0, 'Eintragen gibt keine XP');
+s.quests = { '2026-11-27': { f1: 50, m1: 40 } }; eq(L.xp(s), 0, 'abgehakt zählt noch nicht');
+s.confirmed = { '2026-11-27|m1': 1 }; eq(L.xp(s), 40, 'bestätigt zählt');
+eq(L.level(0).rank, 'Noob', 'Startrang'); eq(L.level(100).rank, 'Rookie', 'zweiter Rang');
 eq(L.level(0).level, 1, 'level1'); eq(L.level(100).level, 2, 'level2'); eq(L.level(250).level, 3, 'level3'); eq(L.level(249).into, 149, 'into');
 // Serie
 s = S(); s.sessions = [{ date: '2026-11-25', min: 10 }]; s.zero = { '2026-11-26': true };
@@ -41,16 +42,16 @@ var w = L.week(s, '2026-11-27');
 eq([w.days.length, w.total, w.logged, w.avg, w.prevAvg], [7, 240, 2, 120, 600], 'Woche');
 eq(L.yearDays(120), 30, 'Jahreshochrechnung');
 eq(L.badges(S(), '2026-11-27').filter(function (b) { return b.got; }).length, 0, 'keine Abzeichen am Anfang');
-// Eltern-Belohnungen: nur Familien-Quests und Familien-Bosse zählen, erst nach Bestätigung
-eq([L.parentPoints('f1'), L.parentPoints('b1'), L.parentPoints('b5'), L.parentPoints('b2'), L.parentPoints('m1'), L.parentPoints('s1')], [1, 3, 3, 0, 0, 0], 'Punkte');
-s = S(); s.quests = { '2026-11-27': { f2: 50, m3: 40 }, '2026-11-23': { b5: 150 }, '2026-11-26': { f1: 50 } };
-eq(L.pending(s).map(function (x) { return [x.key, x.id, x.points]; }), [['2026-11-23', 'b5', 3], ['2026-11-26', 'f1', 1], ['2026-11-27', 'f2', 1]], 'wartend');
-eq(L.pending(s)[0].title, 'Großprojekt', 'Titel');
-eq(L.balance(s), 0, 'ohne Bestätigung keine Punkte');
-s.confirmed = { '2026-11-23|b5': 3, '2026-11-27|f2': 1 };
-eq(L.pending(s).length, 1, 'bestätigte verschwinden');
-eq(L.balance(s), 4, 'Guthaben');
-s.rewards = [{ id: 'r1', title: 'Kino', cost: 3, redeemed: '2026-11-27' }, { id: 'r2', title: 'Pizza', cost: 5 }];
-eq(L.balance(s), 1, 'Eingelöstes wird abgezogen');
+// Eltern: alle Quests und Bosse müssen bestätigt werden
+s = S(); s.quests = { '2026-11-27': { f2: 50, m3: 40, s1: 30 }, '2026-11-23': { b2: 150 } };
+eq(L.pending(s).map(function (x) { return x.id; }), ['b2', 'f2', 'm3', 's1'], 'alles wartet');
+eq([L.pending(s)[0].title, L.pending(s)[0].xp], ['Tag ohne Konsole', 150], 'Titel und XP');
+s.confirmed = { '2026-11-23|b2': true, '2026-11-27|f2': true };
+eq(L.pending(s).length, 2, 'bestätigte verschwinden');
+// Belohnungspunkte kommen aus Levelaufstiegen, höhere Level bringen mehr
+eq([1, 2, 4, 5, 10].map(L.levelPoints), [0, 1, 3, 5, 16], 'Punkte je Level');
+eq([L.xp(s), L.level(200).level, L.balance(s)], [200, 2, 1], 'Guthaben aus Level');
+s.rewards = [{ id: 'r1', title: 'Kino', cost: 5, redeemed: '2026-11-27' }];
+eq(L.balance(s), 0, 'nie negativ');
 eq(L.balance(S()), 0, 'alter Spielstand ohne Felder');
 print(fails ? fails + ' Fehler' : 'ALLE TESTS OK');

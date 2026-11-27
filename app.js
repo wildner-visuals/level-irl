@@ -3,10 +3,11 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-27-fluessig';
+  const NEWS_ID = '2026-11-27-raenge';
   const NEWS = [
-    ['Flüssiger:', 'Die App läuft jetzt ohne Ruckeln, vor allem im Eltern-Bereich.'],
-    ['Eltern-Bereich:', 'Er sperrt sich erst, wenn die App länger als eine Minute zu war.']
+    ['XP nur mit Bestätigung:', 'Jede Quest und der Boss zählen erst, wenn deine Eltern sie bestätigt haben.'],
+    ['Belohnungspunkte:', 'Die gibt es jetzt beim Levelaufstieg. Je höher dein Level, desto mehr.'],
+    ['Neue Ränge:', 'Vom Noob bis zum GOAT.']
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -68,17 +69,17 @@
 
   // Änderung speichern und XP/Level-Up feiern
   function commit(change, message) {
-    const before = L.xp(S, today()), lvlBefore = L.level(before).level;
+    const before = L.xp(S), lvlBefore = L.level(before).level;
     change();
     save();
-    const after = L.xp(S, today()), lvl = L.level(after);
+    const after = L.xp(S), lvl = L.level(after);
     render(false);
     const gain = after - before;
     if (message || gain > 0) toast((message || '') + (gain > 0 ? (message ? ' ' : '') + '+' + gain + ' XP' : ''));
     if (gain > 0) { sound([523, 659, 784]); confetti(50); }
     if (lvl.level > lvlBefore) {
       sound([523, 659, 784, 1046, 1318]); confetti(180);
-      $('levelup').innerHTML = `<div class="pop"><div style="font-size:5rem">${S.profile.avatar}</div><h1 class="grad" style="font-size:3.2rem">LEVEL UP!</h1><div class="huge">${lvl.level}</div><p class="rank">${lvl.rank}</p><br><button class="btn" data-act="closeLevel">Weiter</button></div>`;
+      $('levelup').innerHTML = `<div class="pop"><div style="font-size:5rem">${S.profile.avatar}</div><h1 class="grad" style="font-size:3.2rem">LEVEL UP!</h1><div class="huge">${lvl.level}</div><p class="rank">${lvl.rank}</p><p class="xp">Belohnungspunkte: +${L.levelPoints(lvl.level) - L.levelPoints(lvlBefore)}</p><br><button class="btn" data-act="closeLevel">Weiter</button></div>`;
       $('levelup').hidden = false;
     }
   }
@@ -106,7 +107,7 @@
     { icon: '🕹️', title: 'Worauf zockst du?', text: 'Mehrere möglich.', key: 'devices', type: 'chips', options: DEVICES },
     { icon: '🔮', title: 'Schätz mal: Wie lange zockst du am Tag?', text: 'Handy-Games zählen mit. Später siehst du, ob du richtig lagst.', key: 'guess', type: 'range', min: 0, max: 14, step: .5, label: hours },
     { icon: '✨', title: 'Was hättest du gern mehr?', text: 'Mehrere möglich.', key: 'dreams', type: 'chips', options: DREAMS },
-    { icon: '🎯', title: 'Dein Tagesziel – du bestimmst', text: 'Maximal so lange zocken. Bleibst du drunter, gibt es Bonus-XP. Lieber ein Ziel, das du wirklich schaffst.', key: 'goal', type: 'range', min: .5, max: 10, step: .5, label: hours }
+    { icon: '🎯', title: 'Dein Tagesziel – du bestimmst', text: 'Maximal so lange zocken. Lieber ein Ziel, das du wirklich schaffst.', key: 'goal', type: 'range', min: .5, max: 10, step: .5, label: hours }
   ];
   const DEFAULTS = { name: '', avatar: '🦊', sleep: 8, schoolDays: 5, school: 7, way: 1, homework: .75, hobby: 3, devices: ['PlayStation', 'Handy'], guess: 4, dreams: [], goal: 3 };
 
@@ -150,7 +151,7 @@
   }
 
   function header() {
-    const t = today(), lv = L.level(L.xp(S, t)), p = S.profile;
+    const t = today(), lv = L.level(L.xp(S)), p = S.profile;
     return `<header class="row"><div class="avatar">${p.avatar}<em>${lv.level}</em></div>
       <div class="grow"><div class="rank">${esc(p.name)} · <span class="grad">${lv.rank}</span></div><div class="xpbar"><i style="width:${(lv.into / lv.need) * 100}%"></i></div><div class="muted small">${lv.into} / ${lv.need} XP bis Level ${lv.level + 1}</div></div>
       <div class="flame"><b>🔥</b>${L.streak(S, t)}</div></header>`;
@@ -172,17 +173,18 @@
 
   function questCard(q, key, boss) {
     const done = !!(S.quests[key] && S.quests[key][q.id]);
-    const sealed = !!S.confirmed[key + '|' + q.id], points = L.parentPoints(q.id);
-    const seal = !points || !S.parent ? '' : sealed ? ' · ✔ von Eltern bestätigt' : done ? ' · ⏳ wartet auf Eltern' : ` · 🎁 ${points} Eltern-Punkt${points > 1 ? 'e' : ''}`;
+    const sealed = !!S.confirmed[key + '|' + q.id];
+    const seal = sealed ? ' · ✔ bestätigt' : done ? ' · ⏳ wartet auf Eltern' : '';
     return `<div class="card quest ${done ? 'done' : ''} ${boss ? 'boss' : ''}"><div class="ico">${q.icon}</div><div class="grow"><h3>${q.title}</h3><p class="small muted">${q.text}</p><span class="xp">+${q.xp} XP${seal}</span></div>
       <button class="check" data-act="quest" data-id="${q.id}" data-key="${key}" data-xp="${q.xp}" aria-label="${done ? 'Erledigt – zurücknehmen' : 'Als erledigt markieren'}">✓</button></div>`;
   }
 
   function rewardCard() {
-    if (!S.parent) return '';
-    const open = S.rewards.filter((r) => !r.redeemed), have = L.balance(S), waiting = L.pending(S).length;
+    const waiting = L.pending(S).length;
+    if (!S.parent) return waiting ? `<div class="card"><h2>⏳ Wartet auf Bestätigung: ${waiting}</h2><p class="muted small">XP gibt es erst, wenn deine Eltern bestätigt haben. Dafür brauchen sie einmal ihre PIN.</p><button class="link" data-act="parent">Eltern-PIN einrichten →</button></div>` : '';
+    const open = S.rewards.filter((r) => !r.redeemed), have = L.balance(S);
     const list = open.map((r) => `<div class="reward"><div class="row between"><b>${esc(r.title)}</b><span class="small">${Math.min(have, r.cost)} / ${r.cost}</span></div><div class="xpbar"><i style="width:${Math.min(100, (have / r.cost) * 100)}%"></i></div>${have >= r.cost ? '<p class="small xp">Freigeschaltet! Zeig es deinen Eltern.</p>' : ''}</div>`).join('');
-    return `<div class="card"><h2>🎁 Belohnungen · ${have} Punkt${have === 1 ? '' : 'e'}</h2>${list || '<p class="muted small">Noch keine Belohnung hinterlegt.</p>'}${waiting ? `<p class="muted small" style="margin-top:10px">⏳ Wartet auf Bestätigung: ${waiting}</p>` : ''}<button class="link" data-act="parent">Eltern-Bereich →</button></div>`;
+    return `<div class="card"><h2>🎁 Belohnungen · ${have} Punkt${have === 1 ? '' : 'e'}</h2>${list || '<p class="muted small">Noch keine Belohnung hinterlegt.</p>'}<p class="muted small" style="margin-top:10px">Punkte gibt es beim Levelaufstieg.${waiting ? ` ⏳ Wartet auf Bestätigung: ${waiting}` : ''}</p><button class="link" data-act="parent">Eltern-Bereich →</button></div>`;
   }
 
   // ---- Ansichten ------------------------------------------------------
@@ -209,7 +211,7 @@
     return `${header()}<h2 style="margin-top:22px">Tagesquests · ${done}/3</h2>${quests.map((q) => questCard(q, t)).join('')}
       <h2 style="margin-top:22px">🐉 Boss der Woche · noch ${7 - L.weekday(t)} ${L.weekday(t) === 6 ? 'Tag' : 'Tage'}</h2>${questCard(L.bossQuest(t), mon, true)}
       ${rewardCard()}
-      <p class="muted small center-text" style="margin-top:14px">Ehrenkodex: Abhaken nur, was wirklich passiert ist. Morgen gibt es neue Quests.</p>`;
+      <p class="muted small center-text" style="margin-top:14px">Abhaken, dann bestätigen lassen: Erst dann gibt es XP. Morgen gibt es neue Quests.</p>`;
   }
 
   function viewStats() {
@@ -234,7 +236,7 @@
   function viewProfile() {
     const p = S.profile;
     return `${header()}
-      <div class="card"><h2>Eltern-Bereich</h2><p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'Deine Eltern können Belohnungen hinterlegen. Gib ihnen dafür kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
+      <div class="card"><h2>Eltern-Bereich</h2><p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'XP gibt es erst, wenn deine Eltern bestätigen. Gib ihnen für die PIN kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
       <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn" data-act="report">📤 Wochenbericht ansehen</button></div>
       <div class="card"><h2>Dein Charakter</h2><p>Tagesziel: <b>${L.fmt(p.goal * 60)}</b> · Schlaf: <b>${L.fmt(p.sleep * 60)}</b></p><br><button class="btn ghost" data-act="editAll">Angaben ändern</button></div>
       <div class="card"><h2>Spielzeit nachschauen</h2><p class="small"><b>iPhone:</b> Einstellungen → Bildschirmzeit.<br><b>Android:</b> Einstellungen → Digitales Wohlbefinden.<br><b>PlayStation / Xbox:</b> Die App kann das nicht auslesen – nutz den Timer beim Start der Konsole.</p></div>
@@ -243,10 +245,10 @@
   }
 
   function reportText() {
-    const t = today(), w = L.week(S, t), lv = L.level(L.xp(S, t));
-    const quests = w.days.reduce((a, d) => a + Object.keys(S.quests[d.date] || {}).length, 0);
+    const t = today(), w = L.week(S, t), lv = L.level(L.xp(S));
+    const quests = w.days.reduce((a, d) => a + Object.keys(S.quests[d.date] || {}).filter((id) => S.confirmed[d.date + '|' + id]).length, 0);
     const under = w.days.filter((d) => L.underGoal(S, d.date)).length;
-    return `Level IRL – meine Woche\n🎮 Gezockt: ${L.fmt(w.total)} (Tage eingetragen: ${w.logged})\n📊 Schnitt: ${w.logged ? L.fmt(w.avg) : '–'} pro Tag, Ziel ${L.fmt(S.profile.goal * 60)}\n🎯 Tage im Ziel: ${under}\n✅ Quests erledigt: ${quests}\n⭐ Level ${lv.level} (${lv.rank}), Serie in Tagen: ${L.streak(S, t)}`;
+    return `Level IRL – meine Woche\n🎮 Gezockt: ${L.fmt(w.total)} (Tage eingetragen: ${w.logged})\n📊 Schnitt: ${w.logged ? L.fmt(w.avg) : '–'} pro Tag, Ziel ${L.fmt(S.profile.goal * 60)}\n🎯 Tage im Ziel: ${under}\n✅ Quests bestätigt: ${quests}\n⭐ Level ${lv.level} (${lv.rank}), Serie in Tagen: ${L.streak(S, t)}`;
   }
 
   function render(animate) {
@@ -310,12 +312,12 @@
     const waiting = L.pending(S), have = L.balance(S), scroll = $('sheet-body').scrollTop;
     const day = (k) => L.parse(k).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
     openSheet(`<h3>Eltern-Bereich</h3>
-      <h2>Zu bestätigen</h2>${waiting.map((q) => `<div class="entry"><span>${q.icon} <b>${q.title}</b><br><span class="muted small">${day(q.key)} · ${q.points} P.</span></span><button class="chip" data-act="confirm" data-v="${q.key}|${q.id}">✔ Stimmt</button></div>`).join('') || '<p class="muted small">Nichts offen.</p>'}
+      <h2>Zu bestätigen</h2>${waiting.map((q) => `<div class="entry"><span>${q.icon} <b>${q.title}</b><br><span class="muted small">${day(q.key)} · ${q.xp} XP</span></span><button class="chip" data-act="confirm" data-v="${q.key}|${q.id}">✔ Stimmt</button></div>`).join('') || '<p class="muted small">Nichts offen.</p>'}
       <p class="muted small">Nur bestätigen, was Sie wirklich gesehen haben. Was nicht stimmt, einfach stehen lassen.</p>
       <h2 style="margin-top:22px">Belohnungen · Guthaben ${have} P.</h2>${S.rewards.map((r) => `<div class="entry"><span><b>${esc(r.title)}</b><br><span class="muted small">${r.cost} P.${r.redeemed ? ' · eingelöst am ' + day(r.redeemed) : ''}</span></span><span>${!r.redeemed && have >= r.cost ? `<button class="chip on" data-act="redeem" data-v="${r.id}">Einlösen</button>` : ''}${r.redeemed ? '' : `<button data-act="rewardDel" data-v="${r.id}" aria-label="Belohnung löschen">🗑️</button>`}</span></div>`).join('') || '<p class="muted small">Noch keine.</p>'}
       <label for="r-title">Neue Belohnung</label><input type="text" id="r-title" maxlength="40" placeholder="z. B. Kinoabend">
       <label for="r-cost">Kosten in Punkten</label><input type="number" id="r-cost" inputmode="numeric" min="1" max="99" value="5">
-      <p class="muted small">Eine Familien-Quest = 1 Punkt (höchstens eine pro Tag), ein Familien-Boss der Woche = 3 Punkte. Die Spielzeit zählt nicht.</p>
+      <p class="muted small">Punkte gibt es beim Levelaufstieg: bis Level 4 je 1, ab Level 5 je 2, ab Level 10 je 3 und so weiter. 5 Punkte sind etwa eine gute Woche. XP gibt es nur für bestätigte Quests, die Spielzeit zählt nicht.</p>
       <button class="btn" data-act="rewardAdd">Belohnung anlegen</button><button class="btn ghost" data-act="pinChange">PIN ändern</button><button class="btn ghost" data-act="close">Fertig und sperren</button>`);
     $('sheet-body').scrollTop = scroll;
   }
@@ -338,7 +340,7 @@
       if (S.parent && !unlocked) return closeSheet();
       const salt = Math.random().toString(36).slice(2);
       S.parent = { salt, hash: await pinHash(pin, salt), since: today(), fails: 0, lockedUntil: 0 };
-      unlocked = true; save(); render(false); parentSheet(); toast('PIN gespeichert.');
+      unlocked = true; save(); render(false); $('sheet-body').scrollTop = 0; parentSheet(); toast('PIN gespeichert.');
     },
     unlock: async () => {
       const p = S.parent;
@@ -351,7 +353,7 @@
       p.fails = 0; unlocked = true; save(); $('sheet-body').scrollTop = 0; parentSheet();
     },
     pinChange: () => { if (unlocked) setupSheet('Neue PIN wählen.'); },
-    confirm: (v) => parentChange(() => { S.confirmed[v] = L.parentPoints(v.split('|')[1]); toast('Bestätigt.'); sound([523, 784]); }),
+    confirm: (v) => { if (!unlocked) return closeSheet(); commit(() => { S.confirmed[v] = true; }, 'Bestätigt.'); parentSheet(); },
     rewardAdd: () => {
       const title = $('r-title').value.trim(), cost = Math.round(Number($('r-cost').value));
       if (!title) return toast('Wie heißt die Belohnung?');
@@ -418,7 +420,8 @@
       const day = S.quests[key] || (S.quests[key] = {});
       if (S.confirmed[key + '|' + id]) return toast('Schon von deinen Eltern bestätigt.');
       if (day[id]) return commit(() => { delete day[id]; }, 'Zurückgenommen.');
-      commit(() => { day[id] = Number(xp); }, 'Quest erledigt!');
+      commit(() => { day[id] = Number(xp); }, 'Abgehakt – wartet auf deine Eltern.');
+      sound([523, 659, 784]); confetti(50);
     },
     report: () => {
       openSheet(`<h3>Dein Wochenbericht</h3><textarea id="f-report" aria-label="Wochenbericht">${esc(reportText())}</textarea><button class="btn" data-act="share">Teilen</button><button class="btn ghost" data-act="close">Doch nicht</button>`);
