@@ -3,11 +3,11 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-28-hilfe';
+  const NEWS_ID = '2026-11-28-push-neustart';
   const NEWS = [
-    ['Hilfe-Knopf unten rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet per Telegram und E-Mail bei Julius, mit App und Uhrzeit.'],
-    ['Progression erweitert:', '37 freischaltbare Abzeichen, zu finden unter Stats.'],
-    ['Rangsystem bis Level 100:', 'Neue Stufen wie Sweat, Carry und MVP.']
+    ['Erinnerungen aufs Handy:', 'Unten links kannst du Push-Benachrichtigungen aktivieren. Die Anmeldung wird beim Server gespeichert und beim Öffnen geprüft.'],
+    ['Support oben rechts:', 'Für Wünsche, Fehler und Fragen bitte den Support-Knopf nutzen. Das ist der direkte Weg zu Julius.'],
+    ['Anmeldung neu:', 'Alle Geräte melden sich einmal neu an, damit der Schlüssel überall stimmt.'],
   ];
 
   const $ = (id) => document.getElementById(id);
