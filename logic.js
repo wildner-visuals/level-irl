@@ -112,7 +112,7 @@
     ['b3', '🏋️', 'Probetraining', 'Teste einen Sport oder Verein – oder geh zweimal trainieren.'],
     ['b4', '🤝', 'Squad IRL', 'Organisiere ein echtes Treffen mit Freunden.'],
     ['b5', '🔧', 'Großprojekt', 'Hilf deinen Eltern eine Stunde bei etwas Größerem.'],
-    ['b6', '💶', 'Real Money', 'Verdien dir etwas dazu: Rasen, Auto waschen, Nachbarn helfen.']
+    ['b6', '💶', 'Real Money', 'Verdien dir etwas dazu: Auto waschen oder Nachbarn helfen.']
   ];
 
   const hash = (str) => { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };

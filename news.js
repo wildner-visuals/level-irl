@@ -1,11 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-push-nein';
+  const NEWS_ID = '2026-12-01-real-money';
   const TITLE = 'Neu in Level-IRL';
   const NEWS = [
-    ['Weniger Rauschen:', 'Sagst du Nein zu den Erinnerungen, verschwindet der Knopf unten links und bleibt weg. Ein Schalter, kein Dauer-Banner.'],
-    ['Neu gefragt:', 'Wer schon Nein gesagt hat, bekommt bei Bedarf einmal ein kurzes Pop-up. Die Entscheidung bleibt immer bei dir.'],
+    ['Boss-Patch:', '„Real Money“ ist neu formuliert: Auto waschen oder Nachbarn helfen. Der saisonale Rasen ist raus.'],
   ];
   const KEY = 'level-irl.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
