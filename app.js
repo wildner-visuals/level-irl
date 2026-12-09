@@ -3,9 +3,12 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-12-09-wartet';
+  const NEWS_ID = '2026-12-09-feinschliff';
   const NEWS = [
-    ['Eltern-Bereich:', 'Dort steht, wie viele erledigte Quests der letzten 7 Tage noch auf Bestätigung warten.'],
+    ['Smoother UI:', 'Fenster gleiten weich rein und raus, Knöpfe geben beim Tippen Feedback, abgehakte Quests poppen.'],
+    ['Undo:', 'Gelöschte Spielzeit holst du direkt über „Rückgängig“ zurück.'],
+    ['Schneller:', 'Enter speichert in jedem Fenster, Tippen daneben oder Esc schließt es.'],
+    ['Look:', 'Support-Knopf, Hinweise und Pop-ups sind jetzt im Level-IRL-Design.'],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -27,12 +30,19 @@
 
   // ---- Effekte --------------------------------------------------------
   let toastTimer;
-  function toast(text) {
+  // Kurze Meldung oben; mit undo erscheint ein „Rückgängig“-Knopf (länger sichtbar)
+  function toast(text, undo) {
     const el = $('toast');
     el.textContent = text;
+    if (undo) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Rückgängig';
+      b.addEventListener('click', (e) => { e.stopPropagation(); el.classList.remove('show'); undo(); });
+      el.append(b);
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 5000 : 2400);
   }
 
   function confetti(count) {
@@ -83,8 +93,18 @@
   }
 
   // ---- Sheets ---------------------------------------------------------
-  const openSheet = (html) => { $('sheet-body').innerHTML = html; $('sheet').hidden = false; document.body.classList.add('sheet-open'); };
-  const closeSheet = () => { $('sheet').hidden = true; unlocked = false; document.body.classList.remove('sheet-open'); };
+  let sheetTimer;
+  const openSheet = (html) => { clearTimeout(sheetTimer); $('sheet').classList.remove('out'); $('sheet-body').innerHTML = html; $('sheet').hidden = false; document.body.classList.add('sheet-open'); };
+  // Weich ausblenden; ein direkt danach geöffnetes Fenster bricht das Ausblenden ab
+  const closeSheet = () => {
+    unlocked = false; document.body.classList.remove('sheet-open');
+    const sh = $('sheet');
+    if (sh.hidden) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sh.hidden = true; return; }
+    sh.classList.add('out');
+    clearTimeout(sheetTimer);
+    sheetTimer = setTimeout(() => { sh.hidden = true; sh.classList.remove('out'); }, 180);
+  };
 
   function showNews() {
     if (!S.profile || S.news === NEWS_ID) return;
@@ -227,7 +247,7 @@
       : `<p class="muted">Ab 3 eingetragenen Tagen siehst du hier, ob deine Schätzung (${L.fmt(p.guess * 60)}) stimmt.</p>`;
     return `${header()}
       <div class="card"><h2>Diese Woche</h2><div class="bars">${w.days.map((d, i) => `<div><span>${d.logged ? (d.min / 60).toFixed(1).replace('.', ',') : ''}</span><i class="${!d.logged ? 'none' : d.min > goal ? 'over' : ''}" style="height:${d.logged ? (d.min / max) * 75 : 2}%"></i>${names[i]}</div>`).join('')}</div>
-        <p class="muted small" style="margin-top:8px">Stunden pro Tag. Pink = über deinem Ziel.</p></div>
+        <p class="muted small" style="margin-top:8px">${w.logged ? 'Stunden pro Tag. Pink = über deinem Ziel.' : 'Noch nichts eingetragen diese Woche. Starte den Timer auf der Basis oder trag nach – dann wachsen hier die Balken.'}</p></div>
       <div class="tiles"><div class="card"><span class="muted small">Woche</span><strong>${L.fmt(w.total)}</strong></div><div class="card"><span class="muted small">Monat</span><strong>${L.fmt(month)}</strong></div>
         <div class="card"><span class="muted small">Ø pro Tag</span><strong>${w.logged ? L.fmt(w.avg) : '–'}</strong></div><div class="card"><span class="muted small">zur Vorwoche</span><strong>${diff === null ? '–' : (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + L.fmt(Math.abs(diff))}</strong></div></div>
       ${w.avg ? `<div class="card glow center-text"><p class="muted">Bei diesem Tempo sind das pro Jahr</p><div class="huge grad">${L.yearDays(w.avg)}</div><p><b>komplette Tage vor dem Screen.</b></p><p class="muted small">Eine Stunde weniger am Tag schenkt dir ${L.yearDays(60)} volle Tage im Jahr${p.dreams.length ? ' – Zeit für: ' + esc(p.dreams.join(', ')) : ''}.</p></div>` : ''}
@@ -456,7 +476,14 @@
     },
     zero: () => commit(() => { S.zero[today()] = true; }, '👻 Ghost Mode.'),
     entries: entriesSheet,
-    del: (id) => { commit(() => { S.sessions = S.sessions.filter((x) => String(x.id) !== id); }, 'Gelöscht.'); entriesSheet(); },
+    del: (id) => {
+      const i = S.sessions.findIndex((x) => String(x.id) === id);
+      if (i < 0) return;
+      const gone = S.sessions[i];
+      commit(() => { S.sessions.splice(i, 1); });
+      entriesSheet();
+      toast('Eintrag gelöscht.', () => { S.sessions.splice(Math.min(i, S.sessions.length), 0, gone); save(); render(false); if (!$('sheet').hidden) entriesSheet(); toast('Wiederhergestellt.'); });
+    },
     quest: (_, el) => {
       const { id, key, xp } = el.dataset;
       const day = S.quests[key] || (S.quests[key] = {});
@@ -464,6 +491,8 @@
       if (day[id]) return commit(() => { delete day[id]; }, 'Zurückgenommen.');
       commit(() => { day[id] = Number(xp); }, 'Abgehakt – wartet auf deine Eltern.');
       sound([523, 659, 784]); confetti(50);
+      const hit = document.querySelector(`.check[data-id="${id}"][data-key="${key}"]`);
+      if (hit) hit.classList.add('hit');
     },
     report: () => {
       openSheet(`<h3>Dein Wochenbericht</h3><textarea id="f-report" aria-label="Wochenbericht">${esc(reportText())}</textarea><button class="btn" data-act="share">Teilen</button><button class="btn ghost" data-act="close">Doch nicht</button>`);
@@ -484,6 +513,24 @@
     if (nav) { tab = nav.dataset.tab; render(true); scrollTo(0, 0); return; }
     const el = e.target.closest('[data-act]');
     if (el) ACTIONS[el.dataset.act](el.dataset.v, el);
+  });
+
+  // Tippen neben das Fenster oder Esc schließt; Enter löst den Hauptknopf aus
+  $('sheet').addEventListener('click', (e) => {
+    if (e.target !== $('sheet')) return;
+    const news = $('sheet-body').querySelector('[data-act="newsOk"]');
+    news ? news.click() : closeSheet();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!$('levelup').hidden) $('levelup').hidden = true;
+      else if (!$('sheet').hidden) closeSheet();
+      return;
+    }
+    if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('input')) return;
+    if (e.target.id === 'ob-name') { e.preventDefault(); ACTIONS.obNext(); return; }
+    const main = $('sheet-body').contains(e.target) && $('sheet-body').querySelector('.btn:not(.ghost)');
+    if (main) { e.preventDefault(); main.click(); }
   });
 
   // Eltern-Bereich erst sperren, wenn die App länger als eine Minute im Hintergrund war
