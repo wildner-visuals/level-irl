@@ -3,11 +3,9 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-11-28-push-neustart';
+  const NEWS_ID = '2026-12-09-wartet';
   const NEWS = [
-    ['Erinnerungen aufs Handy:', 'Unten links kannst du Push-Benachrichtigungen aktivieren. Die Anmeldung wird beim Server gespeichert und beim Öffnen geprüft.'],
-    ['Support oben rechts:', 'Für Wünsche, Fehler und Fragen bitte den Support-Knopf nutzen. Das ist der direkte Weg zu Julius.'],
-    ['Anmeldung neu:', 'Alle Geräte melden sich einmal neu an, damit der Schlüssel überall stimmt.'],
+    ['Eltern-Bereich:', 'Dort steht, wie viele erledigte Quests der letzten 7 Tage noch auf Bestätigung warten.'],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -238,10 +236,25 @@
       <h2 style="margin-top:22px">Abzeichen · ${L.badges(S, t).filter((b) => b.got).length} / ${L.badges(S, t).length}</h2><div class="badges">${L.badges(S, t).map((b) => `<div class="badge ${b.got ? '' : 'locked'}"><b>${b.icon}</b><strong>${b.name}</strong><span class="muted">${b.text}</span></div>`).join('')}</div>`;
   }
 
+  // Erledigte Quests der letzten 7 Tage, die die Eltern noch nicht bestätigt haben (nur im Eltern-Bereich sichtbar)
+  function wartendeQuests() {
+    if (!S.parent) return '';
+    const t = today();
+    let n = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(t + 'T12:00'); d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      n += Object.keys(S.quests[key] || {}).filter((id) => !S.confirmed[key + '|' + id]).length;
+    }
+    return n
+      ? `<p><b>${n}</b> erledigte ${n === 1 ? 'Quest wartet' : 'Quests warten'} auf deine Bestätigung (letzte 7 Tage).</p>`
+      : '<p class="muted small">Alle erledigten Quests der letzten 7 Tage sind bestätigt.</p>';
+  }
+
   function viewProfile() {
     const p = S.profile;
     return `${header()}
-      <div class="card"><h2>Eltern-Bereich</h2><p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'XP gibt es erst, wenn deine Eltern bestätigen. Gib ihnen für die PIN kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
+      <div class="card"><h2>Eltern-Bereich</h2>${wartendeQuests()}<p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'XP gibt es erst, wenn deine Eltern bestätigen. Gib ihnen für die PIN kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
       <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn" data-act="report">📤 Wochenbericht ansehen</button></div>
       <div class="card"><h2>Dein Charakter</h2><p>Tagesziel: <b>${L.fmt(p.goal * 60)}</b> · Schlaf: <b>${L.fmt(p.sleep * 60)}</b></p><br><button class="btn ghost" data-act="editAll">Angaben ändern</button></div>
       <div class="card"><h2>Spielzeit nachschauen</h2><p class="small"><b>iPhone:</b> Einstellungen → Bildschirmzeit.<br><b>Android:</b> Einstellungen → Digitales Wohlbefinden.<br><b>PlayStation / Xbox:</b> Die App kann das nicht auslesen – nutz den Timer beim Start der Konsole.</p></div>
