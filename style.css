@@ -155,3 +155,15 @@ body.sheet-open { overflow: hidden; }
 /* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
 :focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Durchgang 2: Knopf „Erinnerungen aufs Handy“ sitzt im Seiteninhalt statt schwebend (pushplatz.js) */
+.push-platz:empty{display:none}
+.push-platz{display:flex;justify-content:center;margin:20px 0 4px}
+.push-platz [data-push-knopf]{position:static!important;min-height:44px;padding:10px 18px!important;box-shadow:none!important}
+
+/* Durchgang 2: Serie als Badge, ruhige Zahlen */
+.flame { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 56px; padding: 6px 8px; border-radius: 16px; background: rgba(255,176,32,.12); border: 1px solid rgba(255,176,32,.35); line-height: 1.1; }
+.flame b { font-size: 1.3rem; } .flame strong { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.flame small { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--amber); font-weight: 800; }
+.rank { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted.small, .ring strong, .tiles strong, .huge, .reward .small, .road td { font-variant-numeric: tabular-nums; }

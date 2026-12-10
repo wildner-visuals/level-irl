@@ -3,12 +3,11 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-12-09-feinschliff';
+  const NEWS_ID = '2026-12-10-platz';
   const NEWS = [
-    ['Smoother UI:', 'Fenster gleiten weich rein und raus, Knöpfe geben beim Tippen Feedback, abgehakte Quests poppen.'],
-    ['Undo:', 'Gelöschte Spielzeit holst du direkt über „Rückgängig“ zurück.'],
-    ['Schneller:', 'Enter speichert in jedem Fenster, Tippen daneben oder Esc schließt es.'],
-    ['Look:', 'Support-Knopf, Hinweise und Pop-ups sind jetzt im Level-IRL-Design.'],
+    ['Platz frei:', '„Erinnerungen aufs Handy“ schwebt nicht mehr über deinen Karten, er steht jetzt ganz unten auf der Basis.'],
+    ['Flamme mit Label:', 'Deine Serie steht oben rechts als eigenes Badge mit „Serie“ drunter.'],
+    ['Saubere Zahlen:', 'XP, Zeiten und Punkte stehen in gleicher Breite und zappeln nicht mehr.'],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -172,7 +171,7 @@
     const t = today(), lv = L.level(L.xp(S)), p = S.profile;
     return `<header class="row"><div class="avatar">${p.avatar}<em>${lv.level}</em></div>
       <div class="grow"><div class="rank">${esc(p.name)} · <span class="grad">${lv.rank}</span></div><div class="xpbar"><i style="width:${(lv.into / lv.need) * 100}%"></i></div><div class="muted small">${lv.into} / ${lv.need} XP bis Level ${lv.level + 1}</div></div>
-      <div class="flame"><b>🔥</b>${L.streak(S, t)}</div></header>`;
+      <div class="flame" title="Tage in Folge mit eingetragener Spielzeit"><b>🔥</b><strong>${L.streak(S, t)}</strong><small>Serie</small></div></header>`;
   }
 
   const running = () => (S.timer ? Math.max(0, Date.now() - S.timer.start) : 0);
@@ -223,7 +222,8 @@
       ${rewardCard()}
       <div class="card tip"><b>🤖</b><div><h2>Dein Coach</h2><p>${esc(L.tip(S, t))}</p></div></div>
       <div class="card"><h2>Dein Tag heute</h2>${dayBar(S.profile, t, liveMinutes())}</div>
-      ${next ? `<h2 style="margin-top:22px">Nächste Quest</h2>${questCard(next, t)}` : '<div class="card center-text">🏆 <b>Alle Tagesquests geschafft!</b></div>'}`;
+      ${next ? `<h2 style="margin-top:22px">Nächste Quest</h2>${questCard(next, t)}` : '<div class="card center-text">🏆 <b>Alle Tagesquests geschafft!</b></div>'}
+      <div class="push-platz" data-push-platz></div>`;
   }
 
   function viewQuests() {
