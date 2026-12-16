@@ -167,3 +167,17 @@ body.sheet-open { overflow: hidden; }
 .flame small { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--amber); font-weight: 800; }
 .rank { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted.small, .ring strong, .tiles strong, .huge, .reward .small, .road td { font-variant-numeric: tabular-nums; }
+
+/* Zeitziele und eigene Quests */
+.ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.ziele > div { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); }
+.ziele strong { display: block; font-size: 1.3rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.symbole { display: grid; grid-template-columns: repeat(5, 1fr); }
+.symbole .chip { padding: 8px 0; font-size: 1.4rem; border-radius: 14px; }
+.entry > span:last-child { flex: none; }
+
+/* Optik: Zahlen ohne Umbruch, offene Haken dezent */
+.tiles strong { font-size: 1.2rem; white-space: nowrap; letter-spacing: -.01em; }
+.tiles .card { padding: 14px 16px; }
+.quest:not(.done) .check { border-color: rgba(182,255,59,.55); color: rgba(182,255,59,.28); }
+.legend span { white-space: nowrap; font-size: .8rem; letter-spacing: -.01em; }

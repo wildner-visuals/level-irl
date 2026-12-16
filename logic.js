@@ -44,7 +44,9 @@
     return { sleep, school, homework, hobby, free: Math.max(0, 1440 - sleep - school - homework - hobby) };
   }
 
-  const underGoal = (s, k) => checked(s, k) && minutesOn(s, k) <= s.profile.goal * 60;
+  // Zeitziel des Tages in Minuten: Samstag und Sonntag dürfen ein eigenes haben
+  const goalOn = (p, k) => (weekday(k) > 4 && p.goalWE != null ? p.goalWE : p.goal) * 60;
+  const underGoal = (s, k) => checked(s, k) && minutesOn(s, k) <= goalOn(s.profile, k);
 
   const isConfirmed = (s, key, id) => !!(s.confirmed || {})[key + '|' + id];
   const allQuests = (s) => Object.keys(s.quests).sort().flatMap((key) => Object.keys(s.quests[key]).map((id) => ({ key, id, xp: s.quests[key][id] })));
@@ -132,8 +134,20 @@
     return { id, icon, title, text, kind: 'boss', xp: 150 };
   }
 
+  // Eigene Quests der Eltern, die an diesem Tag dran sind. wann: 'tag', 'we' (Wochenende) oder 'einmal'
+  function ownQuests(s, k) {
+    return (s.own || []).filter((q) => {
+      const heute = !!(s.quests[k] && s.quests[k][q.id]);
+      if (heute) return true;
+      if (q.weg) return false;
+      if (q.wann === 'we') return weekday(k) > 4;
+      if (q.wann === 'einmal') return !Object.keys(s.quests).some((key) => s.quests[key][q.id]);
+      return true;
+    }).map((q) => Object.assign({ kind: 'own' }, q));
+  }
+
   function tip(s, k) {
-    const min = minutesOn(s, k), goal = s.profile.goal * 60;
+    const min = minutesOn(s, k), goal = goalOn(s.profile, k);
     const pick = (arr) => arr[hash(k) % arr.length];
     if (!checked(s, k)) return pick([
       'Noch nichts eingetragen. Starte den Timer, sobald du loslegst – so bleibt deine Flamme an.',
@@ -190,7 +204,7 @@
     const count = (prefix) => done.filter((q) => q.id[0] === prefix).length;
     const redeemed = (s.rewards || []).filter((r) => r.redeemed).length;
     // Alle drei Tagesquests eines Tages bestätigt
-    const perfect = Object.values(done.filter((q) => q.id[0] !== 'b').reduce((a, q) => { a[q.key] = (a[q.key] || 0) + 1; return a; }, {})).filter((n) => n >= 3).length;
+    const perfect = Object.values(done.filter((q) => 'fms'.includes(q.id[0])).reduce((a, q) => { a[q.key] = (a[q.key] || 0) + 1; return a; }, {})).filter((n) => n >= 3).length;
     const weekend = done.some((q) => q.id[0] !== 'b' && weekday(q.key) > 4);
     return [
       ['🎬', 'First Blood', 'Erste Spielzeit eingetragen', days.length >= 1],
@@ -209,8 +223,8 @@
       ['💎', 'Perfect Day', 'Alle 3 Tagesquests an einem Tag', perfect >= 1],
       ['👑', 'Flawless', '7 perfekte Tage', perfect >= 7],
       ['🛋️', 'Weekend Warrior', 'Quest am Wochenende', weekend],
-      ['❤️', 'Familienheld', '10 Familien-Quests', count('f') >= 10],
-      ['🦸', 'Haus-MVP', '30 Familien-Quests', count('f') >= 30],
+      ['❤️', 'Familienheld', '10 Familien-Quests', count('f') + count('e') >= 10],
+      ['🦸', 'Haus-MVP', '30 Familien-Quests', count('f') + count('e') >= 30],
       ['🥾', 'Entdecker', '10 Draußen-Quests', count('m') >= 10],
       ['🏔️', 'Open-World-Profi', '30 Draußen-Quests', count('m') >= 30],
       ['🧪', 'Selfcare', '10 Self-Quests', count('s') >= 10],
@@ -252,10 +266,14 @@
 
   // Abgehakt, aber von den Eltern noch nicht bestätigt
   const pending = (s) => allQuests(s).filter((q) => !isConfirmed(s, q.key, q.id))
-    .map((q) => { const [, icon, title] = ALL_QUESTS.find((x) => x[0] === q.id); return Object.assign({ icon, title }, q); });
+    .map((q) => {
+      const own = (s.own || []).find((x) => x.id === q.id);
+      const [, icon, title] = own ? [0, own.icon, own.title] : ALL_QUESTS.find((x) => x[0] === q.id) || [0, '❔', 'Frühere Quest'];
+      return Object.assign({ icon, title }, q);
+    });
 
   const balance = (s) => Math.max(0, levelPoints(level(xp(s)).level)
     - (s.rewards || []).reduce((a, r) => a + (r.redeemed ? r.cost : 0), 0));
 
-  root.Logic = { bestStreak, xpFor, roadmap, levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
+  root.Logic = { bestStreak, xpFor, roadmap, levelPoints, pending, balance, dayKey, parse, addDays, weekday, monday, fmt, splitSession, minutesOn, checked, loggedDays, dayBudget, underGoal, goalOn, ownQuests, xp, level, streak, dailyQuests, bossQuest, tip, week, yearDays, badges };
 })(globalThis);

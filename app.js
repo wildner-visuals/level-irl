@@ -3,11 +3,10 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-12-10-platz';
+  const NEWS_ID = '2026-12-17-eltern-quests';
   const NEWS = [
-    ['Platz frei:', '„Erinnerungen aufs Handy“ schwebt nicht mehr über deinen Karten, er steht jetzt ganz unten auf der Basis.'],
-    ['Flamme mit Label:', 'Deine Serie steht oben rechts als eigenes Badge mit „Serie“ drunter.'],
-    ['Saubere Zahlen:', 'XP, Zeiten und Punkte stehen in gleicher Breite und zappeln nicht mehr.'],
+    ['Quests von deinen Eltern:', 'Im Eltern-Bereich können sie jetzt eigene Aufgaben anlegen. Die stehen bei dir ganz oben.'],
+    ['Wochenend-Ziel:', 'Samstag und Sonntag dürfen ein eigenes Zeitziel haben. Zu finden unter Profil → „Zeitziele ändern“.'],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -17,7 +16,7 @@
   const DEVICES = ['PlayStation', 'Handy', 'Xbox', 'PC', 'Switch'];
   const DREAMS = ['💪 Fitter werden', '🚗 Führerschein', '💶 Geld verdienen', '🎮 Eigenes Setup', '🧑‍🤝‍🧑 Mehr mit Freunden', '🎸 Neues Können', '📈 Bessere Noten', '😴 Besser schlafen'];
 
-  const blank = () => ({ profile: null, sessions: [], zero: {}, quests: {}, confirmed: {}, rewards: [], parent: null, timer: null, news: null, lastDev: null });
+  const blank = () => ({ profile: null, sessions: [], zero: {}, quests: {}, confirmed: {}, own: [], rewards: [], parent: null, timer: null, news: null, lastDev: null });
   let S = load(), tab = 'home', shownDay = today();
 
   function load() {
@@ -124,9 +123,10 @@
     { icon: '🕹️', title: 'Worauf zockst du?', text: 'Mehrere möglich.', key: 'devices', type: 'chips', options: DEVICES },
     { icon: '🔮', title: 'Schätz mal: Wie lange zockst du am Tag?', text: 'Handy-Games zählen mit. Später siehst du, ob du richtig lagst.', key: 'guess', type: 'range', min: 0, max: 14, step: .5, label: hours },
     { icon: '✨', title: 'Was hättest du gern mehr?', text: 'Mehrere möglich.', key: 'dreams', type: 'chips', options: DREAMS },
-    { icon: '🎯', title: 'Dein Tagesziel – du bestimmst', text: 'Maximal so lange zocken. Lieber ein Ziel, das du wirklich schaffst.', key: 'goal', type: 'range', min: .5, max: 10, step: .5, label: hours }
+    { icon: '🎯', title: 'Dein Tagesziel – du bestimmst', text: 'Maximal so lange zocken. Lieber ein Ziel, das du wirklich schaffst.', key: 'goal', type: 'range', min: .5, max: 10, step: .5, label: hours },
+    { icon: '🎉', title: 'Und am Wochenende?', text: 'Samstag und Sonntag dürfen ein eigenes Ziel haben. Pro Tag.', key: 'goalWE', type: 'range', min: .5, max: 10, step: .5, label: hours }
   ];
-  const DEFAULTS = { name: '', avatar: '🦊', sleep: 8, schoolDays: 5, school: 7, way: 1, homework: .75, hobby: 3, devices: ['PlayStation', 'Handy'], guess: 4, dreams: [], goal: 3 };
+  const DEFAULTS = { name: '', avatar: '🦊', sleep: 8, schoolDays: 5, school: 7, way: 1, homework: .75, hobby: 3, devices: ['PlayStation', 'Handy'], guess: 4, dreams: [], goal: 3, goalWE: 4 };
 
   function renderOnboarding() {
     $('nav').hidden = true;
@@ -156,7 +156,7 @@
     if (name) name.addEventListener('input', () => { draft.name = name.value; });
   }
 
-  const startOnboarding = (step) => { ob = step; draft = JSON.parse(JSON.stringify(S.profile || DEFAULTS)); render(true); };
+  const startOnboarding = (step) => { ob = step; draft = JSON.parse(JSON.stringify(S.profile || DEFAULTS)); if (draft.goalWE == null) draft.goalWE = draft.goal; render(true); };
 
   // ---- Bausteine ------------------------------------------------------
   function dayBar(profile, key, gamed) {
@@ -180,7 +180,7 @@
   const liveMinutes = () => L.minutesOn(S, today()) + (S.timer ? L.splitSession(S.timer.start, Date.now(), S.timer.dev).filter((x) => x.date === today()).reduce((a, x) => a + x.min, 0) : 0);
 
   function ring() {
-    const min = liveMinutes(), goal = S.profile.goal * 60, C = 2 * Math.PI * 100;
+    const min = liveMinutes(), goal = L.goalOn(S.profile, today()), C = 2 * Math.PI * 100;
     const frac = Math.min(1, min / goal);
     const color = min > goal ? '#ff3da6' : frac > .75 ? '#ffb020' : '#22e1ff';
     const sub = min > goal ? L.fmt(min - goal) + ' über deinem Ziel' : 'noch ' + L.fmt(goal - min) + ' bis zum Limit';
@@ -192,7 +192,7 @@
     const done = !!(S.quests[key] && S.quests[key][q.id]);
     const sealed = !!S.confirmed[key + '|' + q.id];
     const seal = sealed ? ' · ✔ bestätigt' : done ? ' · ⏳ wartet auf Eltern' : '';
-    return `<div class="card quest ${done ? 'done' : ''} ${boss ? 'boss' : ''}"><div class="ico">${q.icon}</div><div class="grow"><h3>${q.title}</h3><p class="small muted">${q.text}</p><span class="xp">+${q.xp} XP${seal}</span></div>
+    return `<div class="card quest ${done ? 'done' : ''} ${boss ? 'boss' : ''}"><div class="ico">${q.icon}</div><div class="grow"><h3>${esc(q.title)}</h3>${q.text ? `<p class="small muted">${esc(q.text)}</p>` : ''}<span class="xp">+${q.xp} XP${seal}</span></div>
       <button class="check" data-act="quest" data-id="${q.id}" data-key="${key}" data-xp="${q.xp}" aria-label="${done ? 'Erledigt – zurücknehmen' : 'Als erledigt markieren'}">✓</button></div>`;
   }
 
@@ -210,7 +210,7 @@
 
   // ---- Ansichten ------------------------------------------------------
   function viewHome() {
-    const t = today(), quests = L.dailyQuests(t, L.minutesOn(S, t));
+    const t = today(), quests = L.ownQuests(S, t).concat(L.dailyQuests(t, L.minutesOn(S, t)));
     const next = quests.find((q) => !(S.quests[t] && S.quests[t][q.id]));
     const y = L.addDays(t, -1), missedYesterday = !L.checked(S, y) && L.loggedDays(S).some((k) => k < y);
     return `${header()}
@@ -222,23 +222,23 @@
       ${rewardCard()}
       <div class="card tip"><b>🤖</b><div><h2>Dein Coach</h2><p>${esc(L.tip(S, t))}</p></div></div>
       <div class="card"><h2>Dein Tag heute</h2>${dayBar(S.profile, t, liveMinutes())}</div>
-      ${next ? `<h2 style="margin-top:22px">Nächste Quest</h2>${questCard(next, t)}` : '<div class="card center-text">🏆 <b>Alle Tagesquests geschafft!</b></div>'}
+      ${next ? `<h2 style="margin-top:22px">Nächste Quest</h2>${questCard(next, t)}` : '<div class="card center-text">🏆 <b>Alle Quests für heute geschafft!</b></div>'}
       <div class="push-platz" data-push-platz></div>`;
   }
 
   function viewQuests() {
     const t = today(), mon = L.monday(t);
     const quests = L.dailyQuests(t, L.minutesOn(S, t));
-    const done = quests.filter((q) => S.quests[t] && S.quests[t][q.id]).length;
-    return `${header()}<h2 style="margin-top:22px">Tagesquests · ${done}/3</h2>${quests.map((q) => questCard(q, t)).join('')}
+    const done = quests.filter((q) => S.quests[t] && S.quests[t][q.id]).length, own = L.ownQuests(S, t);
+    return `${header()}${own.length ? `<h2 style="margin-top:22px">🏠 Von deinen Eltern</h2>${own.map((q) => questCard(q, t)).join('')}` : ''}<h2 style="margin-top:22px">Tagesquests · ${done}/3</h2>${quests.map((q) => questCard(q, t)).join('')}
       <h2 style="margin-top:22px">🐉 Boss der Woche · noch ${7 - L.weekday(t)} ${L.weekday(t) === 6 ? 'Tag' : 'Tage'}</h2>${questCard(L.bossQuest(t), mon, true)}
       ${rewardCard()}
       <p class="muted small center-text" style="margin-top:14px">Abhaken, dann bestätigen lassen: Erst dann gibt es XP. Morgen gibt es neue Quests.</p>`;
   }
 
   function viewStats() {
-    const t = today(), w = L.week(S, t), p = S.profile, goal = p.goal * 60;
-    const max = Math.max(goal, ...w.days.map((d) => d.min), 60);
+    const t = today(), w = L.week(S, t), p = S.profile;
+    const max = Math.max(...w.days.map((d) => L.goalOn(p, d.date)), ...w.days.map((d) => d.min), 60);
     const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
     const month = S.sessions.filter((x) => x.date.slice(0, 7) === t.slice(0, 7)).reduce((a, x) => a + x.min, 0);
     const diff = w.prevLogged && w.logged ? w.avg - w.prevAvg : null;
@@ -246,7 +246,7 @@
       ? `<p>Geschätzt: <b>${L.fmt(p.guess * 60)}</b> am Tag. Echt diese Woche: <b>${L.fmt(w.avg)}</b>.</p><p class="muted small">${w.avg > p.guess * 60 + 30 ? 'Es ist mehr, als du dachtest.' : w.avg < p.guess * 60 - 30 ? 'Weniger als gedacht – nice.' : 'Ziemlich gut eingeschätzt.'}</p>`
       : `<p class="muted">Ab 3 eingetragenen Tagen siehst du hier, ob deine Schätzung (${L.fmt(p.guess * 60)}) stimmt.</p>`;
     return `${header()}
-      <div class="card"><h2>Diese Woche</h2><div class="bars">${w.days.map((d, i) => `<div><span>${d.logged ? (d.min / 60).toFixed(1).replace('.', ',') : ''}</span><i class="${!d.logged ? 'none' : d.min > goal ? 'over' : ''}" style="height:${d.logged ? (d.min / max) * 75 : 2}%"></i>${names[i]}</div>`).join('')}</div>
+      <div class="card"><h2>Diese Woche</h2><div class="bars">${w.days.map((d, i) => `<div><span>${d.logged ? (d.min / 60).toFixed(1).replace('.', ',') : ''}</span><i class="${!d.logged ? 'none' : d.min > L.goalOn(p, d.date) ? 'over' : ''}" style="height:${d.logged ? (d.min / max) * 75 : 2}%"></i>${names[i]}</div>`).join('')}</div>
         <p class="muted small" style="margin-top:8px">${w.logged ? 'Stunden pro Tag. Pink = über deinem Ziel.' : 'Noch nichts eingetragen diese Woche. Starte den Timer auf der Basis oder trag nach – dann wachsen hier die Balken.'}</p></div>
       <div class="tiles"><div class="card"><span class="muted small">Woche</span><strong>${L.fmt(w.total)}</strong></div><div class="card"><span class="muted small">Monat</span><strong>${L.fmt(month)}</strong></div>
         <div class="card"><span class="muted small">Ø pro Tag</span><strong>${w.logged ? L.fmt(w.avg) : '–'}</strong></div><div class="card"><span class="muted small">zur Vorwoche</span><strong>${diff === null ? '–' : (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + L.fmt(Math.abs(diff))}</strong></div></div>
@@ -276,7 +276,7 @@
     return `${header()}
       <div class="card"><h2>Eltern-Bereich</h2>${wartendeQuests()}<p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'XP gibt es erst, wenn deine Eltern bestätigen. Gib ihnen für die PIN kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
       <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn" data-act="report">📤 Wochenbericht ansehen</button></div>
-      <div class="card"><h2>Dein Charakter</h2><p>Tagesziel: <b>${L.fmt(p.goal * 60)}</b> · Schlaf: <b>${L.fmt(p.sleep * 60)}</b></p><br><button class="btn ghost" data-act="editAll">Angaben ändern</button></div>
+      <div class="card"><h2>Dein Charakter</h2><div class="ziele"><div><span class="muted small">Mo bis Fr</span><strong>${L.fmt(p.goal * 60)}</strong></div><div><span class="muted small">Sa und So</span><strong>${L.fmt((p.goalWE ?? p.goal) * 60)}</strong></div></div><button class="btn" data-act="goals">🎯 Zeitziele ändern</button><button class="btn ghost" data-act="editAll">Alle Angaben ändern</button></div>
       <div class="card"><h2>Spielzeit nachschauen</h2><p class="small"><b>iPhone:</b> Einstellungen → Bildschirmzeit.<br><b>Android:</b> Einstellungen → Digitales Wohlbefinden.<br><b>PlayStation / Xbox:</b> Die App kann das nicht auslesen – nutz den Timer beim Start der Konsole.</p></div>
       <div class="card"><h2>Als App installieren</h2><p class="muted small">Am besten zuerst installieren und dann einrichten.</p><p class="small"><b>iPhone:</b> in Safari auf Teilen → „Zum Home-Bildschirm“.<br><b>Android:</b> Menü ⋮ → „App installieren“.</p></div>
       <div class="card"><h2>Deine Daten</h2><p class="muted small">Alles liegt nur auf diesem Gerät. Kein Konto, kein Server.</p><button class="link" data-act="reset">Alles löschen …</button></div>`;
@@ -286,7 +286,7 @@
     const t = today(), w = L.week(S, t), lv = L.level(L.xp(S));
     const quests = w.days.reduce((a, d) => a + Object.keys(S.quests[d.date] || {}).filter((id) => S.confirmed[d.date + '|' + id]).length, 0);
     const under = w.days.filter((d) => L.underGoal(S, d.date)).length;
-    return `Level IRL – meine Woche\n🎮 Gezockt: ${L.fmt(w.total)} (Tage eingetragen: ${w.logged})\n📊 Schnitt: ${w.logged ? L.fmt(w.avg) : '–'} pro Tag, Ziel ${L.fmt(S.profile.goal * 60)}\n🎯 Tage im Ziel: ${under}\n✅ Quests bestätigt: ${quests}\n⭐ Level ${lv.level} (${lv.rank}), Serie in Tagen: ${L.streak(S, t)}`;
+    return `Level IRL – meine Woche\n🎮 Gezockt: ${L.fmt(w.total)} (Tage eingetragen: ${w.logged})\n📊 Schnitt: ${w.logged ? L.fmt(w.avg) : '–'} pro Tag, Ziel ${L.fmt(S.profile.goal * 60)}${(S.profile.goalWE ?? S.profile.goal) !== S.profile.goal ? `, am Wochenende ${L.fmt(S.profile.goalWE * 60)}` : ''}\n🎯 Tage im Ziel: ${under}\n✅ Quests bestätigt: ${quests}\n⭐ Level ${lv.level} (${lv.rank}), Serie in Tagen: ${L.streak(S, t)}`;
   }
 
   function render(animate) {
@@ -351,6 +351,7 @@
       <ul>
         <li><b>Abhaken und bestätigen:</b> Ihr Kind hakt Quests ab, Sie bestätigen nur, was wirklich passiert ist. Erst dann gibt es XP.</li>
         <li><b>XP je Aufgabe:</b> Familie 50, Bewegung 30, Kleinkram wie Wasser trinken 10, Wochen-Boss 150.</li>
+        <li><b>Eigene Quests:</b> Sie können selbst Aufgaben anlegen, täglich, nur am Wochenende oder einmalig.</li>
         <li><b>Punkte:</b> Für jedes neue Level 1 Punkt, bei Level 10, 20, 30 … 3 Punkte. Mit Punkten werden Ihre Belohnungen bezahlt.</li>
         <li><b>Tempo:</b> Am Anfang kommen die Punkte schnell. Später etwa einer pro Woche, wenn gut mitgemacht wird.</li>
       </ul>
@@ -372,14 +373,38 @@
     const waiting = L.pending(S), have = L.balance(S), scroll = $('sheet-body').scrollTop;
     const day = (k) => L.parse(k).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
     openSheet(`<h3>Eltern-Bereich</h3>
-      <h2>Zu bestätigen</h2>${waiting.map((q) => `<div class="entry"><span>${q.icon} <b>${q.title}</b><br><span class="muted small">${day(q.key)} · ${q.xp} XP</span></span><button class="chip" data-act="confirm" data-v="${q.key}|${q.id}">✔ Stimmt</button></div>`).join('') || '<p class="muted small">Nichts offen.</p>'}
+      <h2>Zu bestätigen</h2>${waiting.map((q) => `<div class="entry"><span>${q.icon} <b>${esc(q.title)}</b><br><span class="muted small">${day(q.key)} · ${q.xp} XP</span></span><button class="chip" data-act="confirm" data-v="${q.key}|${q.id}">✔ Stimmt</button></div>`).join('') || '<p class="muted small">Nichts offen.</p>'}
       <p class="muted small">Nur bestätigen, was Sie wirklich gesehen haben. Was nicht stimmt, einfach stehen lassen.</p>
+      <h2 style="margin-top:22px">Eigene Quests</h2>${S.own.filter((q) => !q.weg).map((q) => `<div class="entry"><span>${q.icon} <b>${esc(q.title)}</b><br><span class="muted small">${WANN[q.wann]} · ${q.xp} XP</span></span><span><button data-act="ownEdit" data-v="${q.id}" aria-label="Quest bearbeiten">✏️</button><button data-act="ownDel" data-v="${q.id}" aria-label="Quest löschen">🗑️</button></span></div>`).join('') || '<p class="muted small">Noch keine. Zum Beispiel „Hund ausführen“ oder „Vokabeln lernen“.</p>'}
+      <button class="btn ghost" data-act="ownNew">＋ Eigene Quest anlegen</button>
       <h2 style="margin-top:22px">Belohnungen · Guthaben ${have} P.</h2>${S.rewards.map((r) => `<div class="entry"><span><b>${esc(r.title)}</b><br><span class="muted small">${r.cost} P.${r.redeemed ? ' · eingelöst am ' + day(r.redeemed) : ''}</span></span><span>${!r.redeemed && have >= r.cost ? `<button class="chip on" data-act="redeem" data-v="${r.id}">Einlösen</button>` : ''}${r.redeemed ? '' : `<button data-act="rewardDel" data-v="${r.id}" aria-label="Belohnung löschen">🗑️</button>`}</span></div>`).join('') || '<p class="muted small">Noch keine.</p>'}
       <label for="r-title">Neue Belohnung</label><input type="text" id="r-title" maxlength="40" placeholder="z. B. Kinoabend">
       <label for="r-cost">Kosten in Punkten</label><input type="number" id="r-cost" inputmode="numeric" min="1" max="99" value="3">
       <p class="muted small">Richtwert: klein 3, mittel 6, groß 15 Punkte.</p>
       <button class="btn" data-act="rewardAdd">Belohnung anlegen</button><button class="btn ghost" data-act="guide">❓ So funktioniert’s</button><button class="btn ghost" data-act="pinChange">PIN ändern</button><button class="btn ghost" data-act="close">Fertig und sperren</button>`);
     $('sheet-body').scrollTop = scroll;
+  }
+
+  // Eigene Quest anlegen oder ändern (nur entsperrt)
+  const WANN = { tag: 'Jeden Tag', we: 'Am Wochenende', einmal: 'Einmalig' };
+  const OWN_ICONS = ['🏠', '🐕', '🧹', '📚', '🍽️', '🛒', '🌱', '🚗', '👶', '⭐'];
+  function ownSheet(q) {
+    const c = (art, v, label, on) => `<button class="chip ${on ? 'on' : ''}" data-act="pick" data-art="${art}" data-v="${v}">${label}</button>`;
+    openSheet(`<h3>${q.id ? 'Quest ändern' : 'Eigene Quest'}</h3>
+      <label for="o-title">Was ist zu tun?</label><input type="text" id="o-title" maxlength="40" placeholder="z. B. Hund ausführen" value="${esc(q.title || '')}">
+      <label for="o-text">Genauer (freiwillig)</label><input type="text" id="o-text" maxlength="120" placeholder="z. B. 20 Minuten, vor dem Abendessen" value="${esc(q.text || '')}">
+      <label>Symbol</label><div class="chips symbole">${OWN_ICONS.map((i) => c('icon', i, i, i === (q.icon || '🏠'))).join('')}</div>
+      <label>Wie oft?</label><div class="chips">${Object.entries(WANN).map(([k, n]) => c('wann', k, n, k === (q.wann || 'tag'))).join('')}</div>
+      <label>Wie viel XP?</label><div class="chips">${[[10, 'Klein · 10'], [30, 'Mittel · 30'], [50, 'Groß · 50']].map(([x, n]) => c('xp', x, n, x === (q.xp || 30))).join('')}</div>
+      <button class="btn" data-act="ownSave" data-v="${q.id || ''}">Speichern</button><button class="btn ghost" data-act="ownBack">Zurück</button>`);
+    $('sheet-body').scrollTop = 0;
+  }
+
+  // Zeitziele direkt ändern, ohne alle Fragen noch einmal
+  function goalSheet() {
+    const p = S.profile, feld = (id, name, v) => `<label for="${id}">${name}</label><div class="value grad" id="${id}-v" style="font-size:2.4rem;margin:4px 0">${hours(v)}</div><input type="range" id="${id}" min=".5" max="10" step=".5" value="${v}">`;
+    openSheet(`<h3>Deine Zeitziele</h3><p class="muted small">Höchstens so lange zocken, pro Tag.</p>${feld('g-wo', 'Montag bis Freitag', p.goal)}${feld('g-we', 'Samstag und Sonntag', p.goalWE ?? p.goal)}<button class="btn" data-act="goalSave">Speichern</button><button class="btn ghost" data-act="close">Abbrechen</button>`);
+    ['g-wo', 'g-we'].forEach((id) => $(id).addEventListener('input', (e) => { $(id + '-v').textContent = hours(Number(e.target.value)); }));
   }
 
   // Änderung durch Eltern: nur im entsperrten Bereich
@@ -416,6 +441,24 @@
     guide: () => { if (unlocked) guideSheet(); },
     pinChange: () => { if (unlocked) setupSheet('Neue PIN wählen.'); },
     confirm: (v) => { if (!unlocked) return closeSheet(); commit(() => { S.confirmed[v] = true; }, 'Bestätigt.'); parentSheet(); },
+    goals: goalSheet,
+    goalSave: () => { S.profile.goal = Number($('g-wo').value); S.profile.goalWE = Number($('g-we').value); save(); closeSheet(); render(false); toast('Zeitziele gespeichert.'); },
+    pick: (_, el) => { for (const c of el.parentNode.children) c.classList.toggle('on', c === el); },
+    ownNew: () => { if (unlocked) ownSheet({}); },
+    ownEdit: (id) => { if (unlocked) ownSheet(S.own.find((q) => q.id === id)); },
+    ownBack: () => { $('sheet-body').scrollTop = 0; if (unlocked) parentSheet(); else closeSheet(); },
+    ownSave: (id) => {
+      const title = $('o-title').value.trim(), wahl = (art) => $('sheet-body').querySelector(`.chip.on[data-art="${art}"]`).dataset.v;
+      if (!title) return toast('Was ist zu tun?');
+      const q = { title, text: $('o-text').value.trim(), icon: wahl('icon'), wann: wahl('wann'), xp: Number(wahl('xp')) };
+      parentChange(() => { const alt = S.own.find((x) => x.id === id); if (alt) Object.assign(alt, q); else S.own.push(Object.assign({ id: 'e' + Date.now() }, q)); });
+      toast(id ? 'Quest geändert.' : 'Quest angelegt.');
+    },
+    // Nur ausblenden: schon Abgehaktes behält Namen und XP
+    ownDel: (id) => {
+      parentChange(() => { S.own.find((q) => q.id === id).weg = true; });
+      toast('Quest entfernt.', () => { S.own.find((q) => q.id === id).weg = false; save(); render(false); if (unlocked) parentSheet(); });
+    },
     rewardAdd: () => {
       const title = $('r-title').value.trim(), cost = Math.round(Number($('r-cost').value));
       if (!title) return toast('Wie heißt die Belohnung?');
