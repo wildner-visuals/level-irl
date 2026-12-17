@@ -3,8 +3,9 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-12-17-optik-2';
+  const NEWS_ID = '2026-12-18-ideen';
   const NEWS = [
+    ['Ohne Bildschirm:', 'Unter den Quests schlägt dir ein Tipp vor, was du stattdessen machen kannst.'],
     ['Besser lesbar:', 'Karten sind ruhiger, gesperrte Abzeichen und erledigte Quests kannst du jetzt gut lesen.'],
     ['Dein Tag heute:', 'Alle Zeiten stehen sauber untereinander, auch auf schmalen Handys.'],
   ];
@@ -226,6 +227,10 @@
       <div class="push-platz" data-push-platz></div>`;
   }
 
+  const OHNE_BILDSCHIRM = ['Bau etwas aus Dingen, die du findest.', 'Zeichne dein Zimmer von oben.', 'Spiel eine Runde Karten mit jemandem.', 'Geh raus und finde drei verschiedene Blätter.',
+    'Lies ein Kapitel in einem Buch.', 'Back oder koch etwas Kleines mit Hilfe.', 'Räum eine Schublade auf und finde einen Schatz.', 'Erfinde eine eigene Superheldin oder einen eigenen Superhelden.',
+    'Mach 10 Hampelmänner und 10 Kniebeugen.', 'Schreib jemandem eine Nachricht auf Papier.', 'Lern einen Zaubertrick.', 'Bau eine Höhle aus Decken.'];
+  let letzteIdee = '';
   function viewQuests() {
     const t = today(), mon = L.monday(t);
     const quests = L.dailyQuests(t, L.minutesOn(S, t));
@@ -233,6 +238,8 @@
     return `${header()}${own.length ? `<h2 style="margin-top:22px">🏠 Von deinen Eltern</h2>${own.map((q) => questCard(q, t)).join('')}` : ''}<h2 style="margin-top:22px">Tagesquests · ${done}/3</h2>${quests.map((q) => questCard(q, t)).join('')}
       <h2 style="margin-top:22px">🐉 Boss der Woche · noch ${7 - L.weekday(t)} ${L.weekday(t) === 6 ? 'Tag' : 'Tage'}</h2>${questCard(L.bossQuest(t), mon, true)}
       ${rewardCard()}
+      <button class="btn" data-act="idee" style="margin-top:14px">🎲 Was mache ich ohne Bildschirm?</button>
+      ${letzteIdee ? `<div class="card" role="status">${esc(letzteIdee)}</div>` : ''}
       <p class="muted small center-text" style="margin-top:14px">Abhaken, dann bestätigen lassen: Erst dann gibt es XP. Morgen gibt es neue Quests.</p>`;
   }
 
@@ -414,6 +421,11 @@
   }
 
   const ACTIONS = {
+    idee: () => {
+      const andere = OHNE_BILDSCHIRM.filter((x) => x !== letzteIdee);
+      letzteIdee = andere[Math.floor(Math.random() * andere.length)];
+      render();
+    },
     parent: () => {
       if (!S.parent) return setupSheet('<b>Das machen die Eltern.</b> Bitte eine PIN wählen, die Ihr Kind nicht kennt. Sie lässt sich ohne die alte PIN nicht ändern.');
       openSheet(`<h3>Eltern-Bereich</h3><p class="muted small">PIN eingerichtet am ${L.parse(S.parent.since).toLocaleDateString('de-DE')}.</p>${pinField('p-pin', 'Eltern-PIN')}<button class="btn" data-act="unlock">Entsperren</button><button class="btn ghost" data-act="close">Abbrechen</button>`);
