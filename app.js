@@ -3,10 +3,10 @@
   const L = window.Logic;
   const STORE = 'levelirl.v1';
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
-  const NEWS_ID = '2026-12-17-eltern-quests';
+  const NEWS_ID = '2026-12-17-optik-2';
   const NEWS = [
-    ['Quests von deinen Eltern:', 'Im Eltern-Bereich können sie jetzt eigene Aufgaben anlegen. Die stehen bei dir ganz oben.'],
-    ['Wochenend-Ziel:', 'Samstag und Sonntag dürfen ein eigenes Zeitziel haben. Zu finden unter Profil → „Zeitziele ändern“.'],
+    ['Besser lesbar:', 'Karten sind ruhiger, gesperrte Abzeichen und erledigte Quests kannst du jetzt gut lesen.'],
+    ['Dein Tag heute:', 'Alle Zeiten stehen sauber untereinander, auch auf schmalen Handys.'],
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -164,7 +164,7 @@
     const parts = [['Schlaf', b.sleep, '#5b6cff'], ['Schule + Weg', b.school, '#ffb020'], ['Lernen', b.homework, '#ffe45e'], ['Hobbys', b.hobby, '#b6ff3b'], ['Zocken', gamed, '#ff3da6'], ['Übrige Zeit', Math.max(0, b.free - gamed), '#4a4570']].filter((p) => p[1] > 0);
     const total = Math.max(1440, parts.reduce((a, p) => a + p[1], 0));
     return `<div class="daybar">${parts.map((p) => `<i style="width:${(p[1] / total) * 100}%;background:${p[2]}"></i>`).join('')}</div>
-      <div class="legend">${parts.map((p) => `<span style="--c:${p[2]}">${p[0]}: <b>${L.fmt(p[1])}</b></span>`).join('')}</div>`;
+      <div class="legend">${parts.map((p) => `<span style="--c:${p[2]}">${p[0]} <b>${L.fmt(p[1])}</b></span>`).join('')}</div>`;
   }
 
   function header() {
@@ -275,8 +275,8 @@
     const p = S.profile;
     return `${header()}
       <div class="card"><h2>Eltern-Bereich</h2>${wartendeQuests()}<p class="muted small">${S.parent ? 'Hier bestätigen deine Eltern Quests und legen Belohnungen an. Mit ihrer PIN.' : 'XP gibt es erst, wenn deine Eltern bestätigen. Gib ihnen für die PIN kurz dein Handy.'}</p><br><button class="btn" data-act="parent">🔒 ${S.parent ? 'Öffnen' : 'Eltern-PIN einrichten'}</button></div>
-      <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn" data-act="report">📤 Wochenbericht ansehen</button></div>
-      <div class="card"><h2>Dein Charakter</h2><div class="ziele"><div><span class="muted small">Mo bis Fr</span><strong>${L.fmt(p.goal * 60)}</strong></div><div><span class="muted small">Sa und So</span><strong>${L.fmt((p.goalWE ?? p.goal) * 60)}</strong></div></div><button class="btn" data-act="goals">🎯 Zeitziele ändern</button><button class="btn ghost" data-act="editAll">Alle Angaben ändern</button></div>
+      <div class="card"><h2>Mit den Eltern teilen</h2><p class="muted small">Nur wenn du willst. Du siehst vorher genau, was rausgeht. Von allein wird nichts gesendet.</p><br><button class="btn ghost" data-act="report">📤 Wochenbericht ansehen</button></div>
+      <div class="card"><h2>Dein Charakter</h2><div class="ziele"><div><span class="muted small">Mo bis Fr</span><strong>${L.fmt(p.goal * 60)}</strong></div><div><span class="muted small">Sa und So</span><strong>${L.fmt((p.goalWE ?? p.goal) * 60)}</strong></div></div><button class="btn ghost" data-act="goals">🎯 Zeitziele ändern</button><button class="btn ghost" data-act="editAll">Alle Angaben ändern</button></div>
       <div class="card"><h2>Spielzeit nachschauen</h2><p class="small"><b>iPhone:</b> Einstellungen → Bildschirmzeit.<br><b>Android:</b> Einstellungen → Digitales Wohlbefinden.<br><b>PlayStation / Xbox:</b> Die App kann das nicht auslesen – nutz den Timer beim Start der Konsole.</p></div>
       <div class="card"><h2>Als App installieren</h2><p class="muted small">Am besten zuerst installieren und dann einrichten.</p><p class="small"><b>iPhone:</b> in Safari auf Teilen → „Zum Home-Bildschirm“.<br><b>Android:</b> Menü ⋮ → „App installieren“.</p></div>
       <div class="card"><h2>Deine Daten</h2><p class="muted small">Alles liegt nur auf diesem Gerät. Kein Konto, kein Server.</p><button class="link" data-act="reset">Alles löschen …</button></div>`;

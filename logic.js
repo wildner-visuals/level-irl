@@ -223,7 +223,7 @@
       ['💎', 'Perfect Day', 'Alle 3 Tagesquests an einem Tag', perfect >= 1],
       ['👑', 'Flawless', '7 perfekte Tage', perfect >= 7],
       ['🛋️', 'Weekend Warrior', 'Quest am Wochenende', weekend],
-      ['❤️', 'Familienheld', '10 Familien-Quests', count('f') + count('e') >= 10],
+      ['🤝', 'Familienheld', '10 Familien-Quests', count('f') + count('e') >= 10],
       ['🦸', 'Haus-MVP', '30 Familien-Quests', count('f') + count('e') >= 30],
       ['🥾', 'Entdecker', '10 Draußen-Quests', count('m') >= 10],
       ['🏔️', 'Open-World-Profi', '30 Draußen-Quests', count('m') >= 30],

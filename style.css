@@ -181,3 +181,27 @@ body.sheet-open { overflow: hidden; }
 .tiles .card { padding: 14px 16px; }
 .quest:not(.done) .check { border-color: rgba(182,255,59,.55); color: rgba(182,255,59,.28); }
 .legend span { white-space: nowrap; font-size: .8rem; letter-spacing: -.01em; }
+
+/* Optik-Runde 2: Das Raster scheint nicht mehr durch die Schrift, Farben und Charakter bleiben */
+.card:not(.glow) { background: rgba(27,21,60,.88); }
+.card .ziele > div, .card .ico { background: rgba(255,255,255,.07); }
+/* Erledigt und gesperrt: ruhiger statt fast unsichtbar */
+.quest.done { opacity: 1; background: rgba(27,21,60,.6); } .quest.done h3 { color: var(--muted); } .quest.done .ico { opacity: .6; }
+.badge { background: rgba(27,21,60,.88); } .badge.locked { opacity: 1; filter: none; border-style: dashed; background: rgba(27,21,60,.5); }
+.badge.locked b { opacity: .45; filter: grayscale(1); } .badge.locked strong { color: var(--muted); }
+.badge strong { margin: 2px 0; font-size: .78rem; line-height: 1.2; }
+.road tr.reached { opacity: 1; color: var(--muted); }
+.quest:not(.done) .check { color: rgba(182,255,59,.45); }
+/* Tageszeiten: Name oben, Dauer darunter, damit auch „3 Std 29 Min“ passt */
+.legend { gap: 10px 12px; }
+.legend span { position: relative; padding-left: 18px; color: var(--muted); letter-spacing: 0; line-height: 1.3; }
+.legend span::before { position: absolute; left: 0; top: 4px; margin: 0; }
+.legend b { display: block; color: var(--text); font-size: .92rem; font-variant-numeric: tabular-nums; }
+/* Regler im App-Look statt weißer Leiste */
+input[type=range] { appearance: none; -webkit-appearance: none; background: none; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: var(--grad); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -9px; border-radius: 50%; background: #fff; border: 6px solid var(--violet); box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 99px; background: var(--grad); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 6px solid var(--violet); }
+::placeholder { color: #9d97c4; opacity: 1; }
+.quick .chip { padding: 10px 8px; white-space: nowrap; }
