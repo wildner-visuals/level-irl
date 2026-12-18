@@ -5,6 +5,7 @@
   // Bei jeder spürbaren Änderung Kennung und Punkte ersetzen (und VERSION in sw.js erhöhen)
   const NEWS_ID = '2026-12-18-ideen';
   const NEWS = [
+    ['Pausen-Tipp:', 'Nach 60 Minuten am Stück kommt ein Hinweis, kurz aufzustehen. Und die Woche zeigt deinen ruhigsten Tag.'],
     ['Ohne Bildschirm:', 'Unter den Quests schlägt dir ein Tipp vor, was du stattdessen machen kannst.'],
     ['Besser lesbar:', 'Karten sind ruhiger, gesperrte Abzeichen und erledigte Quests kannst du jetzt gut lesen.'],
     ['Dein Tag heute:', 'Alle Zeiten stehen sauber untereinander, auch auf schmalen Handys.'],
@@ -210,6 +211,13 @@
   }
 
   // ---- Ansichten ------------------------------------------------------
+  // Nach langer Session eine kleine Pause vorschlagen (ab 60 Minuten am Stück)
+  function pauseHinweis() {
+    if (!S.timer) return '';
+    const seit = Math.round((Date.now() - S.timer.start) / 60000);
+    if (seit < 60) return '';
+    return `<div class="card tip"><b>🧃 Pause?</b><div><p>Du spielst seit ${L.fmt(seit)} am Stück. Steh kurz auf, trink etwas und schau aus dem Fenster.</p></div></div>`;
+  }
   function viewHome() {
     const t = today(), quests = L.ownQuests(S, t).concat(L.dailyQuests(t, L.minutesOn(S, t)));
     const next = quests.find((q) => !(S.quests[t] && S.quests[t][q.id]));
@@ -220,6 +228,7 @@
         <div class="quick"><button class="chip" data-act="add">＋ Nachtragen</button>${L.checked(S, t) || S.timer ? '<button class="chip" data-act="entries">✏️ Einträge</button>' : '<button class="chip" data-act="zero">👻 Heute gar nicht</button>'}</div>
       </div>
       ${missedYesterday ? '<div class="card"><b>Gestern fehlt noch.</b> <span class="muted">Nachtragen rettet deine Serie.</span><br><button class="link" data-act="addYesterday">Gestern nachtragen →</button></div>' : ''}
+      ${pauseHinweis()}
       ${rewardCard()}
       <div class="card tip"><b>🤖</b><div><h2>Dein Coach</h2><p>${esc(L.tip(S, t))}</p></div></div>
       <div class="card"><h2>Dein Tag heute</h2>${dayBar(S.profile, t, liveMinutes())}</div>
@@ -252,7 +261,11 @@
     const reality = w.logged >= 3
       ? `<p>Geschätzt: <b>${L.fmt(p.guess * 60)}</b> am Tag. Echt diese Woche: <b>${L.fmt(w.avg)}</b>.</p><p class="muted small">${w.avg > p.guess * 60 + 30 ? 'Es ist mehr, als du dachtest.' : w.avg < p.guess * 60 - 30 ? 'Weniger als gedacht – nice.' : 'Ziemlich gut eingeschätzt.'}</p>`
       : `<p class="muted">Ab 3 eingetragenen Tagen siehst du hier, ob deine Schätzung (${L.fmt(p.guess * 60)}) stimmt.</p>`;
+    // Der ruhigste Tag der Woche mit Eintrag
+    const ruhig = w.days.filter((d) => d.logged).sort((a, b) => a.min - b.min)[0];
+    const ruhigHTML = ruhig ? `<div class="card"><b>🌿 Ruhigster Tag: ${names[(L.parse(ruhig.date).getDay() + 6) % 7]}</b> <span class="muted">mit ${L.fmt(ruhig.min)}</span></div>` : '';
     return `${header()}
+      ${ruhigHTML}
       <div class="card"><h2>Diese Woche</h2><div class="bars">${w.days.map((d, i) => `<div><span>${d.logged ? (d.min / 60).toFixed(1).replace('.', ',') : ''}</span><i class="${!d.logged ? 'none' : d.min > L.goalOn(p, d.date) ? 'over' : ''}" style="height:${d.logged ? (d.min / max) * 75 : 2}%"></i>${names[i]}</div>`).join('')}</div>
         <p class="muted small" style="margin-top:8px">${w.logged ? 'Stunden pro Tag. Pink = über deinem Ziel.' : 'Noch nichts eingetragen diese Woche. Starte den Timer auf der Basis oder trag nach – dann wachsen hier die Balken.'}</p></div>
       <div class="tiles"><div class="card"><span class="muted small">Woche</span><strong>${L.fmt(w.total)}</strong></div><div class="card"><span class="muted small">Monat</span><strong>${L.fmt(month)}</strong></div>
