@@ -8,3 +8,6 @@
 - „Dein Tag heute“: Dauer steht unter dem Namen. Warum: „Übrige Zeit: 3 Std 29 Min“ lief über den Kartenrand.
 - Profil: nur noch ein bunter Hauptknopf, die übrigen ruhig. Regler im App-Look statt weißer Leiste.
 - Offen: Beim ersten Start verdeckt der gemeinsame Push-Hinweis (push.js) die Überschrift der Einrichtung. Liegt in einer gemeinsamen Datei, daher hier nicht geändert.
+
+## 21.12.2026 Feinschliff-Durchgang
+- Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
