@@ -11,3 +11,8 @@
 
 ## 21.12.2026 Feinschliff-Durchgang
 - Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
+
+## 22.12.2026, tiefe Prüfung (v54)
+- Behoben: doppeltes Tippen beim Schließen trug Spielzeit doppelt ein oder warf beim Timer einen Fehler; im Profil zählten wartende Quests nur 7 Tage und ohne ältere Boss-Aufgaben; lange Meldungen wurden abgeschnitten.
+- Ergänzt: Hinweis, wenn beim laufenden Timer das Tagesziel erreicht ist; „Im Ziel: x von y Tagen“ in den Stats. Warum: Kind merkt das Limit, ohne nachzusehen.
+- Offen: nicht am iPhone getestet. „Alles löschen“ leert nur das Gerät, ein Stand im Account kann zurückkommen (nicht geprüft). news.js wird nicht geladen (Neuigkeiten kommen aus app.js).
