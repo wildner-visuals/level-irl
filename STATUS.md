@@ -1,5 +1,4 @@
 ## 24.12.2026: Fehlerbehebung (levelirl-v60)
-- Offen für Julius: „Alles löschen“ hält nicht, weil die Gruppe alles zurückholt. Nicht geändert, weil Löschen dann alle Geräte der Gruppe träfe. Update lädt nicht mehr in ein offenes Fenster. Fehlerseiten kommen nicht in den Offline-Speicher. Texte zum Speicherort berichtigt. Warum: „nur auf diesem Gerät“ stimmt seit dem Gruppen-Abgleich nicht mehr.
 - Geprüft am Mac mit erfundenen Daten, nicht am iPhone.
 
 ## 22.12.2026 abends: Lebender Hintergrund
@@ -25,3 +24,5 @@
 - Behoben: doppeltes Tippen beim Schließen trug Spielzeit doppelt ein oder warf beim Timer einen Fehler; im Profil zählten wartende Quests nur 7 Tage und ohne ältere Boss-Aufgaben; lange Meldungen wurden abgeschnitten.
 - Ergänzt: Hinweis, wenn beim laufenden Timer das Tagesziel erreicht ist; „Im Ziel: x von y Tagen“ in den Stats. Warum: Kind merkt das Limit, ohne nachzusehen.
 - Offen: nicht am iPhone getestet. „Alles löschen“ leert nur das Gerät, ein Stand im Account kann zurückkommen (nicht geprüft). news.js wird nicht geladen (Neuigkeiten kommen aus app.js).
+
+- 24.12.2026: „Alles löschen“ verlässt zuerst die Gruppe und löscht nur dieses Gerät (Julius’ Ja). Warum: vorher kam alles zurück (Level IRL) bzw. war für alle weg (Haus, Finanzen, Für dich).
