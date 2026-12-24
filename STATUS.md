@@ -1,3 +1,7 @@
+## 24.12.2026: Fehlerbehebung (levelirl-v60)
+- Offen für Julius: „Alles löschen“ hält nicht, weil die Gruppe alles zurückholt. Nicht geändert, weil Löschen dann alle Geräte der Gruppe träfe. Update lädt nicht mehr in ein offenes Fenster. Fehlerseiten kommen nicht in den Offline-Speicher. Texte zum Speicherort berichtigt. Warum: „nur auf diesem Gerät“ stimmt seit dem Gruppen-Abgleich nicht mehr.
+- Geprüft am Mac mit erfundenen Daten, nicht am iPhone.
+
 ## 22.12.2026 abends: Lebender Hintergrund
 - Neu: `szene.js` (gemeinsamer Baustein aus `_gemeinsam`), Motiv: Pixel und Level-Pfeile. Warum: Julius wollte alle Apps und Websites schöner, mit Animation im Hintergrund; jede soll ein eigenes, passendes Motiv haben.
 - 30 Bilder pro Sekunde, Pause beim Scrollen und im Hintergrund, Standbild bei „Bewegung reduzieren“. Warum: Akku und Lesbarkeit.
