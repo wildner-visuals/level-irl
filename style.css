@@ -116,7 +116,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--cyan); outl
 .overlay.center > div { max-height: 92dvh; overflow: auto; width: 100%; max-width: 420px; }
 
 /* Onboarding */
-.steps { display: flex; gap: 5px; margin-bottom: 28px; } .steps i { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.12); } .steps i.on { background: var(--grad); }
+.steps { display: flex; gap: 5px; margin-bottom: 28px; margin-right: 76px; } .steps i { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.12); } .steps i.on { background: var(--grad); }
 .ob-icon { font-size: 4rem; margin-bottom: 8px; }
 .value { font-size: 3.4rem; font-weight: 900; text-align: center; margin: 22px 0 4px; font-variant-numeric: tabular-nums; }
 input[type=range] { width: 100%; accent-color: var(--violet); height: 40px; }
