@@ -1,6 +1,7 @@
 ## 25.12.2026: Optik-Prüfrunde (levelirl-v62)
 - Beim Einrichten läuft der Fortschrittsbalken nicht mehr unter den Code-Knopf. Warum: die letzten Schritte waren verdeckt.
 - Hinter der Uhr liegt beim Scrollen ein ruhiger Verlauf in Hintergrundfarbe (nur als Home-Bildschirm-App sichtbar). Warum: Inhalt lief unter die Uhrzeit und war dort schwer lesbar.
+- Offene Fenster liegen jetzt über den Knöpfen „Support“ und „Code/Account“. Warum: die Knöpfe lagen oben auf dem geöffneten Formular.
 - Geprüft am Mac in Handybreite mit nachgebauter Statusleiste, ohne Netz. Nicht geprüft: iPhone, angemeldet mit echten Daten.
 
 ## 24.12.2026: Fehlerbehebung (levelirl-v60)
