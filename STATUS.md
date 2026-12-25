@@ -1,3 +1,7 @@
+## 25.12.2026: Optik-Prüfrunde (levelirl-v62)
+- Hinter der Uhr liegt beim Scrollen ein ruhiger Verlauf in Hintergrundfarbe (nur als Home-Bildschirm-App sichtbar). Warum: Inhalt lief unter die Uhrzeit und war dort schwer lesbar.
+- Geprüft am Mac in Handybreite mit nachgebauter Statusleiste, ohne Netz. Nicht geprüft: iPhone, angemeldet mit echten Daten.
+
 ## 24.12.2026: Fehlerbehebung (levelirl-v60)
 - Geprüft am Mac mit erfundenen Daten, nicht am iPhone.
 
