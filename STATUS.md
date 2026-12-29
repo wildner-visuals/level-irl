@@ -1,3 +1,9 @@
+## 29.12.2026: Design-Runde (levelirl-v65)
+- Tagesquests: drei Felder „x von 3 geschafft“, beim Abhaken fliegt ein Punkt hinein, bei allen dreien eine Abschluss-Karte. Warum: Offenes sichtbar machen und den Abschluss feiern.
+- Neon-Verlauf nur noch für die Hauptaktion, Limette heißt geschafft, Diagramm in klaren Farben (Türkis im Ziel, Pink darüber). Warum: vorher leuchtete alles gleich stark.
+- Zeit bis zum Limit bricht sauber um. `feinschliff.js` und Link-Vorschau eingebaut. Regeln für XP unverändert.
+- Geprüft am Mac (390 px, erfundene Daten, ohne Netz). Nicht geprüft: iPhone.
+
 ## 25.12.2026: Optik-Prüfrunde (levelirl-v62)
 - Beim Einrichten läuft der Fortschrittsbalken nicht mehr unter den Code-Knopf. Warum: die letzten Schritte waren verdeckt.
 - Hinter der Uhr liegt beim Scrollen ein ruhiger Verlauf in Hintergrundfarbe (nur als Home-Bildschirm-App sichtbar). Warum: Inhalt lief unter die Uhrzeit und war dort schwer lesbar.
