@@ -1,3 +1,8 @@
+## 29.12.2026: Anmelden und Netzausfall ohne Datenverlust
+- Erstes Anmelden mit Code fragt nach, wenn auf dem Gerät schon eigene Daten liegen; dann wird zusammengeführt. Warum: sie wurden still ersetzt.
+- Bricht beim ersten Erstellen das Netz weg, bleiben die Daten als ungesendet gemerkt. Warum: Abmelden konnte sie löschen.
+- Geprüft in headless Chrome mit nachgebauter Datenbank und erfundenen Daten. Nicht geprüft: iPhone.
+
 ## 29.12.2026: Design-Runde (levelirl-v65)
 - Tagesquests: drei Felder „x von 3 geschafft“, beim Abhaken fliegt ein Punkt hinein, bei allen dreien eine Abschluss-Karte. Warum: Offenes sichtbar machen und den Abschluss feiern.
 - Neon-Verlauf nur noch für die Hauptaktion, Limette heißt geschafft, Diagramm in klaren Farben (Türkis im Ziel, Pink darüber). Warum: vorher leuchtete alles gleich stark.
